@@ -77,7 +77,7 @@ Compress-Archive $dist $z
 & $csc /nologo /codepage:65001 /optimize /target:winexe /out:"$r\dist\Instalar Cobble Crashers.exe" /win32icon:"$r\build\icone.ico" `
     /resource:"$z,launcher.zip" /resource:"$r\src\Instalador.xaml,Instalador.xaml" /resource:"$r\src\Estilos.xaml,Estilos.xaml" `
     /lib:"$wpf" /r:PresentationCore.dll /r:PresentationFramework.dll /r:WindowsBase.dll /r:System.Xaml.dll /r:System.Windows.Forms.dll `
-    /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:Microsoft.CSharp.dll `
-    "$r\src\Instalador.cs" "$r\src\Instalacao.cs" "$r\src\Visual.cs"
+    /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Web.Extensions.dll /r:Microsoft.CSharp.dll `
+    "$r\src\Instalador.cs" "$r\src\Java.cs" "$r\src\Instalacao.cs" "$r\src\Visual.cs"
 if ($LASTEXITCODE) { throw 'O instalador não compilou.' }
 Write-Host "Pronto: $r\dist\Instalar Cobble Crashers.exe"

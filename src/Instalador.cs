@@ -11,7 +11,7 @@ using System.Windows.Controls;
 
 [assembly: AssemblyTitle("Instalador do Cobble Crashers")]
 [assembly: AssemblyProduct("Cobble Crashers Launcher")]
-[assembly: AssemblyVersion("0.2.1.0")]
+[assembly: AssemblyVersion("0.3.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.7.2")]
 
 namespace CobbleCrashers
@@ -27,10 +27,16 @@ namespace CobbleCrashers
         [STAThread]
         static int Main(string[] args)
         {
-            // Teste sem janela: --silencioso PASTA (sem atalhos, registro nem Visual C++).
+            // Teste sem janela: --silencioso PASTA (sem atalhos, registro nem Visual C++; o Java entra).
             if (args.Length == 2 && args[0] == "--silencioso")
             {
-                try { using (var z = Conteudo()) Instalacao.Copiar(z, Instalacao.Destino(args[1]), p => { }); return 0; }
+                try
+                {
+                    var destino = Instalacao.Destino(args[1]);
+                    using (var z = Conteudo()) Instalacao.Copiar(z, destino, p => { });
+                    Console.WriteLine("Java: " + new Java(destino).Garantir(Java.Candidatos(), (t, p) => { }));
+                    return 0;
+                }
                 catch (Exception e) { Console.Error.WriteLine(e.Message); return 1; }
             }
             var arte = Path.Combine(Path.GetTempPath(), "CobbleCrashers-arte-" + Guid.NewGuid().ToString("N"));
@@ -95,7 +101,7 @@ namespace CobbleCrashers
             Ocupar(true);
             var t = new Thread(() =>
             {
-                Exception erro = null; bool vc = true; int ultimo = -1;
+                Exception erro = null; bool vc = true, java = true; int ultimo = -1;
                 try
                 {
                     using (var z = Conteudo())
@@ -108,6 +114,18 @@ namespace CobbleCrashers
                         });
                     NaJanela(() => Mostrar("Conferindo o Visual C++ da Microsoft. O Windows pode pedir permissão.", 1));
                     vc = Instalacao.GarantirVisualC(pasta);
+                    // Sem internet a instalação continua: o Prism baixa o Java no primeiro Jogar.
+                    try
+                    {
+                        string antes = null;
+                        new Java(pasta).Garantir(Java.Candidatos(), (texto, p) =>
+                        {
+                            if (texto == antes) return;
+                            antes = texto;
+                            NaJanela(() => Mostrar(texto, p));
+                        });
+                    }
+                    catch (Exception) { java = false; }
                     Instalacao.Registrar(pasta, Assembly.GetExecutingAssembly().GetName().Version.ToString(3), atalho);
                 }
                 catch (Exception e) { erro = e; }
@@ -118,7 +136,8 @@ namespace CobbleCrashers
                     pronto = true;
                     Achar<StackPanel>("Opcoes").Visibility = Visibility.Collapsed;
                     Achar<Button>("Acao").Content = "Abrir";
-                    Mostrar(vc ? "Tudo pronto! Para jogar, entre com a conta Microsoft que tem o Minecraft."
+                    Mostrar(vc ? java ? "Tudo pronto! Para jogar, entre com a conta Microsoft que tem o Minecraft."
+                                    : "Instalado, mas o Java não baixou agora. Ele será baixado quando você clicar em Jogar."
                                : "Instalado, mas faltou o Visual C++ da Microsoft. Se o login não abrir, rode o instalador de novo e aceite a permissão.", 1);
                 });
             });

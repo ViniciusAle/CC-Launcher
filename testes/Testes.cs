@@ -74,9 +74,73 @@ static class Testes
         Ok("cria atalho", File.Exists(Path.Combine(at, "Cobble Crashers.lnk")));
     }
 
+    static string Soma(byte[] d, HashAlgorithm h) { using (h) return BitConverter.ToString(h.ComputeHash(d)).Replace("-", "").ToLowerInvariant(); }
+
+    static void RodarJava()
+    {
+        Ok("aceita Java 21 de 64 bits", Java.RespostaBoa("os.arch=amd64\r\njava.version=21.0.4\r\njava.vendor=x"));
+        Ok("recusa Java 17", !Java.RespostaBoa("os.arch=amd64\njava.version=17.0.4"));
+        Ok("recusa Java 21 de 32 bits", !Java.RespostaBoa("os.arch=x86\njava.version=21.0.4"));
+
+        const string cfgPadrao = "[General]\nname=x\nJavaPath=velho\n\n[UI]\na=b\n";
+        Ok("grava o Java na seção certa", Java.Escolher(cfgPadrao, "C:\\Meu Java, 21\\bin\\javaw.exe")
+            == "[General]\nOverrideJavaLocation=true\nJavaPath=\"C:/Meu Java, 21/bin/javaw.exe\"\nname=x\n\n[UI]\na=b\n");
+
+        Func<string, string> nova = n =>
+        {
+            var d = Path.Combine(raiz, n); Directory.CreateDirectory(Path.Combine(d, "prism\\instances\\cobblecrashers"));
+            File.WriteAllText(Path.Combine(d, "prism\\instances\\cobblecrashers\\instance.cfg"), "[General]\nname=x\n"); return d;
+        };
+        Func<string, string, string> criar = (n, v) =>
+        {
+            var d = Path.Combine(raiz, n); Directory.CreateDirectory(Path.Combine(d, "bin"));
+            File.WriteAllText(Path.Combine(d, "release"), "IMPLEMENTOR=\"x\"\nJAVA_VERSION=\"" + v + "\"\n");
+            var j = Path.Combine(d, "bin\\javaw.exe"); File.WriteAllText(j, "x"); return j;
+        };
+        Action<string, double> mudo = (t, p) => { };
+        Func<string, byte[]> semRede = u => { throw new InvalidOperationException("não devia baixar"); };
+        var j17 = criar("j17", "17.0.1"); var ruim = criar("j21ruim", "21"); var bom = criar("j21 bom", "21.0.4");
+
+        var a = nova("java-a"); var testados = new List<string>();
+        var achou = new Java(a, semRede, j => { testados.Add(j); return j == bom; }).Garantir(new[] { "C:\\nada\\bin\\javaw.exe", j17, ruim, bom }, mudo);
+        Ok("usa o Java do computador", achou == bom && testados.Count == 2);
+        Ok("na segunda vez mantém a escolha", new Java(a, semRede, j => false).Garantir(new string[0], mudo) == bom);
+
+        // Lista e arquivos de mentira, no formato real
+        Func<string, byte[]> b = t => Encoding.UTF8.GetBytes(t);
+        var rede = new Dictionary<string, byte[]>();
+        Action<string, string> montar = (caminho, site) =>
+        {
+            rede.Clear();
+            rede["https://" + site + "/w"] = b("programa");
+            var man = b("{\"files\":{\"bin\":{\"type\":\"directory\"},\"" + caminho + "\":{\"type\":\"file\",\"downloads\":{\"raw\":{\"url\":\"https://" + site + "/w\",\"size\":8,\"sha1\":\"" + Soma(b("programa"), SHA1.Create()) + "\"}}}}}");
+            rede["https://piston-meta.mojang.com/m"] = man;
+            var v21 = b("{\"runtimes\":[{\"runtimeOS\":\"windows-x64\",\"name\":\"java-runtime-delta\",\"downloadType\":\"manifest\",\"url\":\"https://piston-meta.mojang.com/m\",\"checksum\":{\"type\":\"sha1\",\"hash\":\"" + Soma(man, SHA1.Create()) + "\"}}]}");
+            rede["https://meta.prismlauncher.org/v1/net.minecraft.java/java21.json"] = v21;
+            rede["https://meta.prismlauncher.org/v1/net.minecraft.java/index.json"] = b("{\"versions\":[{\"version\":\"java21\",\"sha256\":\"" + Soma(v21, SHA256.Create()) + "\"}]}");
+        };
+        Func<string, bool> falhaLimpo = n =>
+        {
+            var d = nova(n);
+            try { new Java(d, u => rede[u], j => true).Garantir(new string[0], mudo); return false; }
+            catch (ErroJava) { var p = Path.Combine(d, "prism\\java"); return !Directory.Exists(p) || Directory.GetFileSystemEntries(p).Length == 0; }
+        };
+        const string mojang = "piston-data.mojang.com";
+        montar("bin/javaw.exe", mojang);
+        var c = nova("java-c");
+        var baixado = new Java(c, u => rede[u], j => true).Garantir(new[] { j17 }, mudo);
+        Ok("baixa quando falta", baixado == Path.Combine(c, "prism\\java\\java-runtime-delta\\bin\\javaw.exe") && File.ReadAllText(baixado) == "programa");
+        Ok("não baixa de novo o Java", new Java(c, semRede, j => false).Garantir(new string[0], mudo) == baixado);
+        rede["https://" + mojang + "/w"] = b("PROGRAMA");
+        Ok("Java com defeito é recusado e não sobra nada", falhaLimpo("java-d"));
+        montar("../../fora.exe", mojang); Ok("recusa Java fora da pasta", falhaLimpo("java-e"));
+        montar("bin/javaw.exe", "exemplo.com"); Ok("recusa Java de outro site", falhaLimpo("java-f"));
+    }
+
     static void Rodar()
     {
         RodarInstalacao();
+        RodarJava();
         const string cdn = "https://cdn.modrinth.com/a.jar";
         foreach (var c in new[] { "../a.jar", "mods/../../a", "C:/a", "/mods/a", "mods\\..\\a", "", "prismlauncher.exe", "mods//a" })
             Ok("recusa caminho '" + c + "'", Recusa(() => Pacote.Validar(c)));

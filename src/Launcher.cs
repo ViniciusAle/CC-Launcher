@@ -12,7 +12,7 @@ using System.Windows.Threading;
 
 [assembly: AssemblyTitle("Cobble Crashers")]
 [assembly: AssemblyProduct("Cobble Crashers Launcher")]
-[assembly: AssemblyVersion("0.2.1.0")]
+[assembly: AssemblyVersion("0.3.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.7.2")]
 
 namespace CobbleCrashers
@@ -97,7 +97,28 @@ namespace CobbleCrashers
                     catch (InvalidOperationException) { } // fechou agora
             return false;
         }
-        static bool JogoAberto(bool comJanela) { return Aberto("javaw", p => !comJanela || p.MainWindowHandle != IntPtr.Zero); }
+        
+        /// <summary>O jogo pode usar um Java de fora desta pasta: o que o identifica é ter sido aberto pelo nosso Prism.</summary>
+        static bool JogoAberto(bool comJanela)
+        {
+            var nossos = new System.Collections.Generic.HashSet<int>();
+            Aberto("prismlauncher", p => { nossos.Add(p.Id); return false; });
+            foreach (var p in Process.GetProcessesByName("javaw"))
+                using (p)
+                    try { if (nossos.Contains(Pai(p)) && (!comJanela || p.MainWindowHandle != IntPtr.Zero)) return true; }
+                    catch (System.ComponentModel.Win32Exception) { }
+                    catch (InvalidOperationException) { } // fechou agora
+            return false;
+        }
+
+        [System.Runtime.InteropServices.DllImport("ntdll.dll")]
+        static extern int NtQueryInformationProcess(IntPtr processo, int classe, IntPtr[] info, int tamanho, IntPtr devolvido);
+        static int Pai(Process p)
+        {
+            var info = new IntPtr[6]; // PROCESS_BASIC_INFORMATION; o último campo é o processo que o abriu
+            return NtQueryInformationProcess(p.Handle, 0, info, 6 * IntPtr.Size, IntPtr.Zero) == 0 ? (int)info[5].ToInt64() : 0;
+        }
+
         static bool PrismAberto { get { return Aberto("prismlauncher", p => true); } }
         static bool PrismEscondido { get { return Aberto("prismlauncher", p => p.MainWindowHandle == IntPtr.Zero); } }
 
@@ -109,6 +130,7 @@ namespace CobbleCrashers
         {
             var botao = Achar<Button>("Jogar");
             bool viuJogo = false, minimizou = false;
+            int semJogo = 0;
             var inicio = DateTime.UtcNow;
             abrindo = true;
             botao.Content = "Abrindo…";
@@ -119,6 +141,7 @@ namespace CobbleCrashers
                 if (JogoAberto(false))
                 {
                     viuJogo = true;
+                    semJogo = 0;
                     if (minimizou || !JogoAberto(true)) return;
                     minimizou = true;
                     botao.Content = "Jogando";
@@ -128,6 +151,8 @@ namespace CobbleCrashers
                 }
                 // Sem jogo: ainda baixando, ou já acabou (jogo fechado, login cancelado)?
                 if (!viuJogo && (PrismAberto || DateTime.UtcNow - inicio < TimeSpan.FromSeconds(5))) return;
+                // O Prism abre um Java rápido só para conferir a versão, antes do jogo: espera um pouco antes de concluir.
+                if (viuJogo && !minimizou && PrismAberto && ++semJogo < 10) return;
                 t.Stop();
                 abrindo = false;
                 botao.Content = "Jogar";
