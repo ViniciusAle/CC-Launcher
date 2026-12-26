@@ -12,7 +12,7 @@ using System.Windows.Threading;
 
 [assembly: AssemblyTitle("Cobble Crashers")]
 [assembly: AssemblyProduct("Cobble Crashers Launcher")]
-[assembly: AssemblyVersion("0.2.0.0")]
+[assembly: AssemblyVersion("0.2.1.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.7.2")]
 
 namespace CobbleCrashers
@@ -26,7 +26,7 @@ namespace CobbleCrashers
         static readonly string Jogo = Path.Combine(Prism, "instances", Instancia, "minecraft");
 
         static Window janela;
-        static bool ocupado;
+        static bool ocupado, abrindo;
         static T Achar<T>(string nome) where T : class { return (T)janela.FindName(nome); }
 
         [STAThread]
@@ -41,7 +41,7 @@ namespace CobbleCrashers
             if (args.Contains("--desinstalar")) { Desinstalar(); return 0; }
             if (args.Length == 2 && args[0] == "--apagar") { TerminarDesinstalacao(args[1]); return 0; }
             bool unico;
-            using (new Mutex(true, "CobbleCrashersLauncher", out unico))
+            using (new Mutex(true, "CobbleCrashersLauncher-" + Raiz.ToLowerInvariant().Replace('\\', '/'), out unico))
             {
                 if (!unico) return 0;
                 var app = new Application();
@@ -87,8 +87,64 @@ namespace CobbleCrashers
             Achar<Button>("Jogar").Click += (s, e) => Jogar();
         }
 
+        /// <summary>Algum programa desta pasta (e não de outro Prism) com este nome está aberto?</summary>
+        static bool Aberto(string nome, Func<Process, bool> alem)
+        {
+            foreach (var p in Process.GetProcessesByName(nome))
+                using (p)
+                    try { if (p.MainModule.FileName.StartsWith(Raiz, StringComparison.OrdinalIgnoreCase) && alem(p)) return true; }
+                    catch (System.ComponentModel.Win32Exception) { }
+                    catch (InvalidOperationException) { } // fechou agora
+            return false;
+        }
+        static bool JogoAberto(bool comJanela) { return Aberto("javaw", p => !comJanela || p.MainWindowHandle != IntPtr.Zero); }
+        static bool PrismAberto { get { return Aberto("prismlauncher", p => true); } }
+        static bool PrismEscondido { get { return Aberto("prismlauncher", p => p.MainWindowHandle == IntPtr.Zero); } }
+
+        /// <summary>
+        /// Segue o jogo desde o clique até fechar. Enquanto isso o botão não pede para abrir de novo:
+        /// um segundo pedido faz o Prism mostrar a janela de console.
+        /// </summary>
+        static void Acompanhar()
+        {
+            var botao = Achar<Button>("Jogar");
+            bool viuJogo = false, minimizou = false;
+            var inicio = DateTime.UtcNow;
+            abrindo = true;
+            botao.Content = "Abrindo…";
+            Mostrar("Abrindo o jogo. Na primeira vez os downloads demoram alguns minutos.", 1);
+            var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            t.Tick += (s, e) =>
+            {
+                if (JogoAberto(false))
+                {
+                    viuJogo = true;
+                    if (minimizou || !JogoAberto(true)) return;
+                    minimizou = true;
+                    botao.Content = "Jogando";
+                    Mostrar("O jogo está aberto. Bom jogo!", 1);
+                    janela.WindowState = WindowState.Minimized;
+                    return;
+                }
+                // Sem jogo: ainda baixando, ou já acabou (jogo fechado, login cancelado)?
+                if (!viuJogo && (PrismAberto || DateTime.UtcNow - inicio < TimeSpan.FromSeconds(5))) return;
+                t.Stop();
+                abrindo = false;
+                botao.Content = "Jogar";
+                Mostrar("Pronto para jogar.", 0);
+            };
+            t.Start();
+        }
+
         static void Jogar()
         {
+            if (abrindo)
+            {
+                if (JogoAberto(false)) Mostrar("O jogo já está abrindo ou aberto. Espere a janela aparecer.", 1);
+                else Tentar(() => { AbrirPrism(""); Mostrar("Ainda preparando. O andamento está na janela do Prism.", 1); });
+                return;
+            }
+            if (JogoAberto(false) || PrismEscondido) { Acompanhar(); return; } // o launcher foi reaberto com o jogo em andamento
             ocupado = true;
             Achar<Button>("Jogar").IsEnabled = false;
             var tarefa = new Thread(() =>
@@ -112,10 +168,7 @@ namespace CobbleCrashers
                     Achar<Button>("Jogar").IsEnabled = true;
                     if (erro != null) { Mostrar(Explicar(erro), 0); return; }
                     if (!Tentar(() => AbrirPrism("--launch " + Instancia))) return;
-                    Mostrar("Abrindo o jogo. Na primeira vez, entre com a sua conta e espere os downloads.", 1);
-                    var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
-                    t.Tick += (s, e) => { t.Stop(); janela.WindowState = WindowState.Minimized; };
-                    t.Start();
+                    Acompanhar();
                 }));
             });
             tarefa.IsBackground = true;
