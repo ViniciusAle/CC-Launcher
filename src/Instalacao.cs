@@ -64,6 +64,18 @@ namespace CobbleCrashers
                     avisar((double)feito / total);
                 }
             }
+            TirarEntradaAutomatica(Path.Combine(pasta, DoJogador[1]));
+        }
+
+        /// <summary>Até a versão 0.3.0 o jogo entrava sozinho no servidor, e esse ajuste ficou guardado em quem já instalou.</summary>
+        static void TirarEntradaAutomatica(string cfg)
+        {
+            const string endereco = "JoinServerOnLaunchAddress=cobblecrashers.bed.net.br";
+            if (!File.Exists(cfg)) return;
+            var l = File.ReadAllLines(cfg).ToList();
+            if (l.RemoveAll(x => x.Trim() == endereco) == 0) return;
+            l.RemoveAll(x => x.StartsWith("JoinServerOnLaunch="));
+            File.WriteAllLines(cfg, l);
         }
 
         static void ExigirFechado(string pasta)

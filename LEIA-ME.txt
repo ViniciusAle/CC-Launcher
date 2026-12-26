@@ -2,7 +2,10 @@
 
 1. Abra "Cobble Crashers" pelo atalho e clique em Jogar.
 2. Na primeira vez, entre com a conta Microsoft que tem o Minecraft e espere os downloads.
-   O jogo abre e entra no servidor sozinho.
+3. No jogo, ajuste as configurações se quiser e entre em Multijogador > Cobble Crashers.
+
+Computador fraco? Marque "Versão light" antes de clicar em Jogar: ela desliga os mods que são só visuais.
+Para voltar à completa, desmarque e clique em Jogar de novo.
 
 Atualizar: rode o instalador novo por cima. O login e as opções continuam.
 Desinstalar: Configurações do Windows > Aplicativos > Cobble Crashers.

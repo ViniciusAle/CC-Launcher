@@ -11,7 +11,7 @@ using System.Windows.Controls;
 
 [assembly: AssemblyTitle("Instalador do Cobble Crashers")]
 [assembly: AssemblyProduct("Cobble Crashers Launcher")]
-[assembly: AssemblyVersion("0.3.0.0")]
+[assembly: AssemblyVersion("0.4.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.7.2")]
 
 namespace CobbleCrashers

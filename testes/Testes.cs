@@ -63,6 +63,13 @@ static class Testes
         Instalacao.Copiar(new MemoryStream(zip(leia, "v2")), p, x => { });
         Ok("atualiza sem perder conta e ajustes", File.ReadAllText(Path.Combine(p, "LEIA-ME.txt")) == "v2"
             && File.ReadAllText(Path.Combine(p, "prism\\prismlauncher.cfg")) == "ajustes" && File.Exists(Path.Combine(p, "prism\\accounts.json")));
+        var ic = Path.Combine(p, "prism\\instances\\cobblecrashers\\instance.cfg"); Directory.CreateDirectory(Path.GetDirectoryName(ic));
+        File.WriteAllText(ic, "[General]\nJoinServerOnLaunch=true\nJoinServerOnLaunchAddress=cobblecrashers.bed.net.br\nname=x\n");
+        Instalacao.Copiar(new MemoryStream(zip(leia, "v2")), p, x => { });
+        Ok("atualizar tira a entrada automática", File.ReadAllText(ic).Replace("\r", "") == "[General]\nname=x\n");
+        File.WriteAllText(ic, "JoinServerOnLaunch=true\nJoinServerOnLaunchAddress=outro\n");
+        Instalacao.Copiar(new MemoryStream(zip(leia, "v2")), p, x => { });
+        Ok("poupa outro servidor escolhido pelo jogador", File.ReadAllText(ic).Contains("JoinServerOnLaunch=true"));
         Ok("recusa arquivo fora da pasta", erra(() => Instalacao.Copiar(new MemoryStream(zip("CobbleCrashers\\..\\x.txt", "x")), p, x => { })));
 
         Ok("não apaga pasta que não é do launcher", erra(() => Instalacao.Apagar(outra)) && File.Exists(Path.Combine(outra, "trabalho.txt")));
@@ -177,6 +184,26 @@ static class Testes
         new Pacote(Criar("v2", "mods/a.jar", "conteudo", cdn, new Dictionary<string, string> { { "mods/ccclient-2.jar", "dois" }, { "options.txt", "padrao" } }), serve("conteudo")).Sincronizar(jogo, mudo);
         Ok("troca a versão do ccclient", !existe("mods/ccclient-1.jar") && ler("mods/ccclient-2.jar") == "dois");
         Ok("mantém opções e mods do jogador", ler("options.txt") == "do jogador" && existe("mods/meu.jar"));
+
+        // Versão light
+        var lista = Path.Combine(raiz, "light.txt"); File.WriteAllText(lista, "# comentário\r\n\r\n  VISUAL \r\n", new UTF8Encoding(true));
+        var light = Pacote.LerLight(lista);
+        Ok("lê a lista light", light.Length == 1 && light[0] == "VISUAL");
+        Ok("light só vale para mods e texturas", Pacote.ForaDaLight("resourcepacks/meu visual/a/b.png", light) && !Pacote.ForaDaLight("config/visual.toml", light) && !Pacote.ForaDaLight("mods/outro.jar", light));
+        var jl = Path.Combine(raiz, "jogo-light"); Func<string, bool> tem = p => File.Exists(Path.Combine(jl, p)); var op = Path.Combine(jl, "options.txt");
+        var pl = Criar("light", "mods/visual-1.jar", "conteudo", cdn, new Dictionary<string, string> { { "mods/base.jar", "b" }, { "mods/visual-extra.jar", "e" }, { "options.txt", "fov:1\nresourcePacks:[\"mod/visual\"]\n" } });
+        baixou = 0;
+        new Pacote(pl, serve("conteudo")).Sincronizar(jl, mudo, light);
+        Ok("light não baixa nem instala os visuais", baixou == 0 && !tem("mods/visual-1.jar") && !tem("mods/visual-extra.jar") && tem("mods/base.jar"));
+        File.WriteAllText(op, "fov:2\nresourcePacks:[]\n"); File.WriteAllText(Path.Combine(jl, "mods/visual-do-jogador.jar"), "meu");
+        new Pacote(pl, serve("conteudo")).Sincronizar(jl, mudo, light);
+        new Pacote(pl, serve("conteudo")).Sincronizar(jl, mudo);
+        Ok("volta para a completa com as texturas", tem("mods/visual-1.jar") && tem("mods/visual-extra.jar") && File.ReadAllText(op).Replace("\r", "") == "fov:2\nresourcePacks:[\"mod/visual\"]\n");
+        File.WriteAllText(op, "resourcePacks:[\"novo\"]\n");
+        new Pacote(pl, serve("conteudo")).Sincronizar(jl, mudo);
+        Ok("na completa não mexe nas texturas", File.ReadAllText(op) == "resourcePacks:[\"novo\"]\n");
+        new Pacote(pl, serve("conteudo")).Sincronizar(jl, mudo, light);
+        Ok("light tira os visuais e poupa mod do jogador", !tem("mods/visual-1.jar") && !tem("mods/visual-extra.jar") && tem("mods/visual-do-jogador.jar"));
 
         var fundo = "resourcepacks/" + new string('a', 120) + "/" + new string('b', 120) + "/c.json";
         new Pacote(Criar("longo", "mods/a.jar", "conteudo", cdn, new Dictionary<string, string> { { fundo, "x" } }), serve("conteudo")).Sincronizar(jogo, mudo);

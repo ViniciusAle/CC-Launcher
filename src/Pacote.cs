@@ -22,6 +22,7 @@ namespace CobbleCrashers
     public class Pacote
     {
         const string Registro = ".cobblecrashers-instalado.json";
+        const string OpcoesCompleta = ".cobblecrashers-texturas-completa.txt"; // só existe enquanto a light está em uso
         // Só copiados quando ainda não existem: depois da primeira vez são escolhas do jogador.
         static readonly string[] DoJogador = { "options.txt", "servers.dat" };
         static readonly string[] PastasPermitidas = { "mods/", "resourcepacks/", "config/", "shaderpacks/" };
@@ -30,6 +31,19 @@ namespace CobbleCrashers
         readonly Func<string, Stream> baixar;
         public string Versao = "?";
         public readonly List<ArquivoRemoto> Remotos = new List<ArquivoRemoto>();
+
+        /// <summary>Lê a light.txt: um pedaço de nome de arquivo por linha, # para comentário.</summary>
+        public static string[] LerLight(string arquivo)
+        {
+            return File.ReadAllLines(arquivo, Encoding.UTF8).Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith("#")).ToArray();
+        }
+
+        /// <summary>O arquivo (ou a pasta do pacote de textura) está na lista da light?</summary>
+        public static bool ForaDaLight(string caminho, string[] light)
+        {
+            var p = caminho.Split('/');
+            return p.Length > 1 && (p[0] == "mods" || p[0] == "resourcepacks") && light.Any(l => p[1].IndexOf(l, StringComparison.OrdinalIgnoreCase) >= 0);
+        }
 
         public Pacote(string arquivo, Func<string, Stream> baixar)
         {
@@ -75,13 +89,15 @@ namespace CobbleCrashers
         }
 
         /// <param name="avisar">texto e progresso de 0 a 1</param>
-        public void Sincronizar(string jogo, Action<string, double> avisar)
+        /// <param name="light">o que fica de fora; nulo = versão completa</param>
+        public void Sincronizar(string jogo, Action<string, double> avisar, string[] light = null)
         {
+            var usar = Remotos.Where(a => light == null || !ForaDaLight(a.Caminho, light)).ToList();
             Directory.CreateDirectory(jogo);
             var agora = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            long total = Math.Max(1, Remotos.Sum(a => a.Tamanho)), feito = 0;
-            foreach (var a in Remotos)
+            long total = Math.Max(1, usar.Sum(a => a.Tamanho)), feito = 0;
+            foreach (var a in usar)
             {
                 agora.Add(a.Caminho);
                 var destino = Local(jogo, a.Caminho);
@@ -97,6 +113,7 @@ namespace CobbleCrashers
                     const string pre = "overrides/";
                     if (!e.FullName.StartsWith(pre) || e.FullName.EndsWith("/")) continue;
                     var rel = Validar(e.FullName.Substring(pre.Length));
+                    if (light != null && ForaDaLight(rel, light)) continue;
                     var destino = Local(jogo, rel);
                     if (DoJogador.Contains(rel)) { if (File.Exists(destino)) continue; }
                     else agora.Add(rel);
@@ -105,10 +122,34 @@ namespace CobbleCrashers
                     e.ExtractToFile(destino, true);
                 }
 
+            GuardarTexturas(jogo, light != null);
+
             // Tira só o que este launcher instalou antes e que saiu do pacote (ex.: ccclient antigo).
             foreach (var velho in LerRegistro(jogo))
                 if (!agora.Contains(velho)) File.Delete(Local(jogo, Validar(velho)));
             File.WriteAllText(Path.Combine(jogo, Registro), new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Serialize(agora.ToArray()));
+        }
+
+        /// <summary>
+        /// Sem um mod, o Minecraft tira das opções o pacote de textura dele e não põe de volta.
+        /// Guarda a lista ao entrar na light e a devolve ao voltar para a completa.
+        /// </summary>
+        static void GuardarTexturas(string jogo, bool light)
+        {
+            const string chave = "resourcePacks:";
+            var opcoes = Path.Combine(jogo, "options.txt");
+            var guardado = Path.Combine(jogo, OpcoesCompleta);
+            if (light == File.Exists(guardado) || !File.Exists(opcoes)) return;
+            var linhas = File.ReadAllLines(opcoes, Encoding.UTF8).ToList();
+            int i = linhas.FindIndex(l => l.StartsWith(chave));
+            if (light) { File.WriteAllText(guardado, i < 0 ? "" : linhas[i]); return; }
+            var antes = File.ReadAllText(guardado);
+            if (antes.StartsWith(chave))
+            {
+                if (i < 0) linhas.Add(antes); else linhas[i] = antes;
+                File.WriteAllLines(opcoes, linhas);
+            }
+            File.Delete(guardado);
         }
 
         void Obter(ArquivoRemoto a, string destino, long feito, long total, Action<string, double> avisar)

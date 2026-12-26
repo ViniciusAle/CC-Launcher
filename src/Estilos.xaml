@@ -26,4 +26,9 @@
         </ControlTemplate.Triggers>
       </ControlTemplate></Setter.Value></Setter>
     </Style>
+    <Style x:Key="Marcar" TargetType="CheckBox">
+      <Setter Property="Foreground" Value="#FFF6DC"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FontSize" Value="20"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="VerticalAlignment" Value="Center"/>
+      <Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger></Style.Triggers>
+    </Style>
 </ResourceDictionary>

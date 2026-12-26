@@ -25,6 +25,7 @@
           <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
             <Button x:Name="Contas" Style="{StaticResource Leve}" Content="Contas e opções" Margin="0,0,10,0"/>
             <Button x:Name="Pasta" Style="{StaticResource Leve}" Content="Pasta do jogo"/>
+            <CheckBox x:Name="Light" Style="{StaticResource Marcar}" Content="Versão light" Margin="20,0,0,0" ToolTip="Para computadores mais fracos: desliga os mods que são só visuais."/>
           </StackPanel>
         </StackPanel>
         <Button x:Name="Jogar" Grid.Column="1" Style="{StaticResource Jogar}" Content="Jogar" Width="270" Height="98" VerticalAlignment="Bottom" IsDefault="True"/>

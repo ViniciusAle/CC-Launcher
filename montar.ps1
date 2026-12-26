@@ -15,6 +15,24 @@ if (-not $Pacote -or -not (Test-Path $Pacote)) { throw 'Falta o pacote de mods (
 if (-not $Base) { $Base = "$r\base\prism"; if (-not (Test-Path $Base)) { $Base = "$env:LOCALAPPDATA\Programs\PrismLauncher" } }
 if (-not (Test-Path "$Base\prismlauncher.exe")) { throw "Não achei o Prism Launcher em $Base" }
 
+# Versão light: confere a lista antes de montar, para um erro de digitação não chegar aos jogadores.
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$zip = [IO.Compression.ZipFile]::OpenRead($Pacote)
+try {
+    $leitor = New-Object IO.StreamReader ($zip.GetEntry('modrinth.index.json').Open()), ([Text.Encoding]::UTF8)
+    $doPacote = @(($leitor.ReadToEnd() | ConvertFrom-Json).files.path) + @($zip.Entries.FullName | Where-Object { $_ -like 'overrides/*' } | ForEach-Object { $_.Substring(10) })
+} finally { $zip.Dispose() }
+$nomes = $doPacote | Where-Object { $_ -match '^(mods|resourcepacks)/[^/]+' } | ForEach-Object { $_.Split('/')[1] } | Sort-Object -Unique
+$precisa = 'ccclient', 'cobblemon', 'mega_showdown', 'accessories', 'architectury', 'geckolib', 'kotlinforforge', 'owo-lib'
+$fora = @(foreach ($l in [IO.File]::ReadAllLines("$r\light.txt")) {
+    $l = $l.Trim(); if (-not $l -or $l.StartsWith('#')) { continue }
+    $achou = @($nomes | Where-Object { $_.IndexOf($l, [StringComparison]::OrdinalIgnoreCase) -ge 0 })
+    if (-not $achou) { throw "light.txt: nenhum arquivo do pacote tem '$l' no nome." }
+    foreach ($a in $achou) { if ($a -like '*.jar' -and ($precisa | Where-Object { $a.StartsWith($_, [StringComparison]::OrdinalIgnoreCase) })) { throw "light.txt: '$l' desligaria $a, e o jogo precisa dele." } }
+    $achou
+}) | Sort-Object -Unique
+Write-Host "Desligados na versão light: $($fora -join ', ')"
+
 # A montagem nunca apaga uma pasta em que alguém já entrou com a conta.
 if (Test-Path "$dist\prism\accounts.json") { throw "$dist já foi usada e tem uma conta dentro. Mova ou apague essa pasta antes de montar de novo." }
 if (Test-Path $dist) { Remove-Item -Recurse -Force $dist }
@@ -57,6 +75,7 @@ if ($LASTEXITCODE) { throw 'O programa não compilou.' }
 Copy-Item "$r\arte\logo-64.png" "$dist\arquivos\"
 Copy-Item "$r\arte\fontes\*" "$dist\arquivos\fontes\"
 Copy-Item $Pacote "$dist\arquivos\pacote.mrpack"
+Copy-Item "$r\light.txt" "$dist\arquivos\"
 Copy-Item "$r\LEIA-ME.txt" $dist
 
 # Prism: só o programa. Contas, instâncias e ajustes deste computador ficam de fora.

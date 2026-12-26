@@ -12,7 +12,7 @@ using System.Windows.Threading;
 
 [assembly: AssemblyTitle("Cobble Crashers")]
 [assembly: AssemblyProduct("Cobble Crashers Launcher")]
-[assembly: AssemblyVersion("0.3.0.0")]
+[assembly: AssemblyVersion("0.4.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.7.2")]
 
 namespace CobbleCrashers
@@ -24,6 +24,9 @@ namespace CobbleCrashers
         static readonly string Arquivos = Path.Combine(Raiz, "arquivos");
         static readonly string Prism = Path.Combine(Raiz, "prism");
         static readonly string Jogo = Path.Combine(Prism, "instances", Instancia, "minecraft");
+
+        static readonly string ListaLight = Path.Combine(Arquivos, "light.txt");
+        static readonly string EscolhaLight = Path.Combine(Arquivos, "usar-light.txt"); // existe = o jogador marcou a light
 
         static Window janela;
         static bool ocupado, abrindo;
@@ -84,6 +87,15 @@ namespace CobbleCrashers
             };
             Achar<Button>("Contas").Click += (s, e) => Tentar(() => AbrirPrism(""));
             Achar<Button>("Pasta").Click += (s, e) => Tentar(() => { Directory.CreateDirectory(Jogo); Process.Start("explorer.exe", "\"" + Jogo + "\""); });
+            var light = Achar<CheckBox>("Light");
+            light.IsChecked = File.Exists(EscolhaLight);
+            RoutedEventHandler trocar = (s, e) => Tentar(() =>
+            {
+                bool sim = light.IsChecked == true;
+                if (sim) File.WriteAllText(EscolhaLight, "Apague este arquivo para voltar à versão completa."); else File.Delete(EscolhaLight);
+                Mostrar(sim ? "Versão light: sem os mods visuais, mais leve para o computador." : "Versão completa, com todos os mods.", 0);
+            });
+            light.Checked += trocar; light.Unchecked += trocar;
             Achar<Button>("Jogar").Click += (s, e) => Jogar();
         }
 
@@ -133,6 +145,7 @@ namespace CobbleCrashers
             int semJogo = 0;
             var inicio = DateTime.UtcNow;
             abrindo = true;
+            Achar<CheckBox>("Light").IsEnabled = false;
             botao.Content = "Abrindo…";
             Mostrar("Abrindo o jogo. Na primeira vez os downloads demoram alguns minutos.", 1);
             var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
@@ -155,6 +168,7 @@ namespace CobbleCrashers
                 if (viuJogo && !minimizou && PrismAberto && ++semJogo < 10) return;
                 t.Stop();
                 abrindo = false;
+                Achar<CheckBox>("Light").IsEnabled = true;
                 botao.Content = "Jogar";
                 Mostrar("Pronto para jogar.", 0);
             };
@@ -172,6 +186,7 @@ namespace CobbleCrashers
             if (JogoAberto(false) || PrismEscondido) { Acompanhar(); return; } // o launcher foi reaberto com o jogo em andamento
             ocupado = true;
             Achar<Button>("Jogar").IsEnabled = false;
+            Achar<CheckBox>("Light").IsEnabled = false;
             var tarefa = new Thread(() =>
             {
                 Exception erro = null;
@@ -191,6 +206,7 @@ namespace CobbleCrashers
                 {
                     ocupado = false;
                     Achar<Button>("Jogar").IsEnabled = true;
+                    Achar<CheckBox>("Light").IsEnabled = true;
                     if (erro != null) { Mostrar(Explicar(erro), 0); return; }
                     if (!Tentar(() => AbrirPrism("--launch " + Instancia))) return;
                     Acompanhar();
@@ -223,7 +239,7 @@ namespace CobbleCrashers
         static void Instalar(Action<string, double> avisar)
         {
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-            new Pacote(Path.Combine(Arquivos, "pacote.mrpack"), Baixar).Sincronizar(Jogo, avisar);
+            new Pacote(Path.Combine(Arquivos, "pacote.mrpack"), Baixar).Sincronizar(Jogo, avisar, File.Exists(EscolhaLight) ? Pacote.LerLight(ListaLight) : null);
         }
 
         static Stream Baixar(string url)
