@@ -38,8 +38,45 @@ static class Testes
         return falhas;
     }
 
+    static void RodarInstalacao()
+    {
+        Func<Action, bool> erra = a => { try { a(); return false; } catch (ErroInstalacao) { return true; } };
+        Func<string, string, byte[]> zip = (nome, texto) =>
+        {
+            var m = new MemoryStream();
+            using (var z = new ZipArchive(m, ZipArchiveMode.Create, true))
+                foreach (var n in new[] { nome, "CobbleCrashers\\prism\\prismlauncher.cfg" })
+                    using (var w = new StreamWriter(z.CreateEntry(n).Open())) w.Write(texto);
+            return m.ToArray();
+        };
+        const string leia = "CobbleCrashers\\LEIA-ME.txt";
+        var outra = Path.Combine(raiz, "documentos"); Directory.CreateDirectory(outra);
+        File.WriteAllText(Path.Combine(outra, "trabalho.txt"), "meu");
+        var p = Instalacao.Destino(outra);
+        Ok("pasta com arquivos usa subpasta", p == Path.Combine(outra, "CobbleCrashers"));
+        Instalacao.Copiar(new MemoryStream(zip(leia, "v1")), p, x => { });
+        Ok("instala o launcher", File.ReadAllText(Path.Combine(p, "LEIA-ME.txt")) == "v1");
+        Ok("reconhece a instalação para atualizar", Instalacao.Destino(p) == p && Instalacao.Destino(outra) == p);
+
+        File.WriteAllText(Path.Combine(p, "prism\\prismlauncher.cfg"), "ajustes");
+        File.WriteAllText(Path.Combine(p, "prism\\accounts.json"), "conta");
+        Instalacao.Copiar(new MemoryStream(zip(leia, "v2")), p, x => { });
+        Ok("atualiza sem perder conta e ajustes", File.ReadAllText(Path.Combine(p, "LEIA-ME.txt")) == "v2"
+            && File.ReadAllText(Path.Combine(p, "prism\\prismlauncher.cfg")) == "ajustes" && File.Exists(Path.Combine(p, "prism\\accounts.json")));
+        Ok("recusa arquivo fora da pasta", erra(() => Instalacao.Copiar(new MemoryStream(zip("CobbleCrashers\\..\\x.txt", "x")), p, x => { })));
+
+        Ok("não apaga pasta que não é do launcher", erra(() => Instalacao.Apagar(outra)) && File.Exists(Path.Combine(outra, "trabalho.txt")));
+        File.WriteAllText(Path.Combine(p, "foto.txt"), "do jogador");
+        Instalacao.Apagar(p);
+        Ok("desinstala e poupa arquivo alheio", !Directory.Exists(Path.Combine(p, "prism")) && File.Exists(Path.Combine(p, "foto.txt")));
+
+        var at = Path.Combine(raiz, "atalhos"); Instalacao.CriarAtalho(at, p);
+        Ok("cria atalho", File.Exists(Path.Combine(at, "Cobble Crashers.lnk")));
+    }
+
     static void Rodar()
     {
+        RodarInstalacao();
         const string cdn = "https://cdn.modrinth.com/a.jar";
         foreach (var c in new[] { "../a.jar", "mods/../../a", "C:/a", "/mods/a", "mods\\..\\a", "", "prismlauncher.exe", "mods//a" })
             Ok("recusa caminho '" + c + "'", Recusa(() => Pacote.Validar(c)));

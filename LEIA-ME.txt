@@ -1,9 +1,11 @@
 ﻿COBBLE CRASHERS - COMO JOGAR
 
-1. Extraia a pasta inteira para um lugar seu, como Documentos. Não use a pasta Arquivos de Programas.
-2. Abra "Cobble Crashers.exe" e clique em Jogar.
-3. Na primeira vez, entre com a conta Microsoft que tem o Minecraft e espere os downloads.
+1. Abra "Cobble Crashers" pelo atalho e clique em Jogar.
+2. Na primeira vez, entre com a conta Microsoft que tem o Minecraft e espere os downloads.
    O jogo abre e entra no servidor sozinho.
+
+Atualizar: rode o instalador novo por cima. O login e as opções continuam.
+Desinstalar: Configurações do Windows > Aplicativos > Cobble Crashers.
 
 O Prism não abriu ou falta uma DLL? Rode prism\vc_redist\vc_redist.x64.exe, da Microsoft, e tente de novo.
 

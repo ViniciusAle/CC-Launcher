@@ -1,9 +1,9 @@
 ﻿<#
-Monta a pasta pronta do launcher em dist\CobbleCrashers e, com -Zip, o arquivo para mandar aos jogadores.
+Monta em dist\ a pasta pronta do launcher e o "Instalar Cobble Crashers.exe", que é o arquivo para os jogadores.
   -Pacote  o .mrpack com os mods (padrão: o mais novo em pacotes\)
   -Base    pasta do Prism Launcher 12 (padrão: base\prism e, se não existir, o Prism instalado neste computador)
 #>
-param([string]$Pacote, [string]$Base, [switch]$Zip)
+param([string]$Pacote, [string]$Base)
 $ErrorActionPreference = 'Stop'
 $r = $PSScriptRoot
 $dist = "$r\dist\CobbleCrashers"
@@ -49,8 +49,9 @@ $w.Close()
 
 # Programa
 & $csc /nologo /codepage:65001 /optimize /target:winexe /out:"$dist\Cobble Crashers.exe" /win32icon:"$r\build\icone.ico" `
-    /resource:"$r\src\Janela.xaml,Janela.xaml" /lib:"$wpf" /r:PresentationCore.dll /r:PresentationFramework.dll /r:WindowsBase.dll /r:System.Xaml.dll `
-    /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Web.Extensions.dll "$r\src\Launcher.cs" "$r\src\Pacote.cs"
+    /resource:"$r\src\Janela.xaml,Janela.xaml" /resource:"$r\src\Estilos.xaml,Estilos.xaml" /lib:"$wpf" /r:PresentationCore.dll /r:PresentationFramework.dll /r:WindowsBase.dll /r:System.Xaml.dll `
+    /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Web.Extensions.dll /r:Microsoft.CSharp.dll `
+    "$r\src\Launcher.cs" "$r\src\Pacote.cs" "$r\src\Instalacao.cs" "$r\src\Visual.cs"
 if ($LASTEXITCODE) { throw 'O programa não compilou.' }
 
 Copy-Item "$r\arte\logo-64.png" "$dist\arquivos\"
@@ -69,10 +70,14 @@ Copy-Item "$r\prism\instancia\*" "$dist\prism\instances\cobblecrashers\"
 $pt = "$env:APPDATA\PrismLauncher\translations"
 if (Test-Path "$pt\mmc_pt_BR.qm") { Copy-Item "$pt\mmc_pt_BR.qm", "$pt\index_v2.json" "$dist\prism\translations\" }
 
-if ($Zip) {
-    $z = "$r\dist\CobbleCrashers.zip"
-    if (Test-Path $z) { Remove-Item $z }
-    Compress-Archive $dist $z
-    Write-Host "Zip: $z"
-}
-Write-Host "Pronto: $dist"
+# Instalador: um arquivo só, com a pasta inteira dentro
+$z = "$r\build\launcher.zip"
+if (Test-Path $z) { Remove-Item $z }
+Compress-Archive $dist $z
+& $csc /nologo /codepage:65001 /optimize /target:winexe /out:"$r\dist\Instalar Cobble Crashers.exe" /win32icon:"$r\build\icone.ico" `
+    /resource:"$z,launcher.zip" /resource:"$r\src\Instalador.xaml,Instalador.xaml" /resource:"$r\src\Estilos.xaml,Estilos.xaml" `
+    /lib:"$wpf" /r:PresentationCore.dll /r:PresentationFramework.dll /r:WindowsBase.dll /r:System.Xaml.dll /r:System.Windows.Forms.dll `
+    /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:Microsoft.CSharp.dll `
+    "$r\src\Instalador.cs" "$r\src\Instalacao.cs" "$r\src\Visual.cs"
+if ($LASTEXITCODE) { throw 'O instalador não compilou.' }
+Write-Host "Pronto: $r\dist\Instalar Cobble Crashers.exe"

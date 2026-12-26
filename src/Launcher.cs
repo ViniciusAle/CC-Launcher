@@ -8,15 +8,11 @@ using System.Runtime.Versioning;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Markup;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
 [assembly: AssemblyTitle("Cobble Crashers")]
 [assembly: AssemblyProduct("Cobble Crashers Launcher")]
-[assembly: AssemblyVersion("0.1.0.0")]
+[assembly: AssemblyVersion("0.2.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.7.2")]
 
 namespace CobbleCrashers
@@ -42,43 +38,53 @@ namespace CobbleCrashers
                 try { Instalar((t, p) => { }); return 0; }
                 catch (Exception e) { File.WriteAllText(Path.Combine(Raiz, "erro.txt"), e.ToString()); return 1; }
             }
+            if (args.Contains("--desinstalar")) { Desinstalar(); return 0; }
+            if (args.Length == 2 && args[0] == "--apagar") { TerminarDesinstalacao(args[1]); return 0; }
             bool unico;
             using (new Mutex(true, "CobbleCrashersLauncher", out unico))
             {
                 if (!unico) return 0;
+                var app = new Application();
                 Abrir();
-                new Application().Run(janela);
+                app.Run(janela);
             }
             return 0;
         }
 
+        /// <summary>Um programa não consegue apagar a si mesmo: uma cópia temporária termina o serviço.</summary>
+        static void Desinstalar()
+        {
+            var pasta = Raiz.TrimEnd('\\');
+            if (!Instalacao.EhNossa(pasta)) { MessageBox.Show("Esta cópia não foi instalada. Para tirar, basta apagar a pasta dela.", "Cobble Crashers"); return; }
+            if (MessageBox.Show("Desinstalar o Cobble Crashers?\n\nIsto também apaga deste launcher o login, as opções, as capturas de tela, os mundos e os mods que você adicionou.",
+                    "Cobble Crashers", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+            var copia = Path.Combine(Path.GetTempPath(), "CobbleCrashers-desinstalar-" + Guid.NewGuid().ToString("N") + ".exe");
+            File.Copy(Assembly.GetExecutingAssembly().Location, copia);
+            Process.Start(new ProcessStartInfo(copia, "--apagar \"" + pasta + "\"") { UseShellExecute = false, WorkingDirectory = Path.GetTempPath() });
+        }
+
+        static void TerminarDesinstalacao(string pasta)
+        {
+            Thread.Sleep(1500); // espera o launcher original fechar
+            try
+            {
+                Instalacao.Apagar(pasta);
+                Instalacao.Desregistrar(pasta);
+                MessageBox.Show("O Cobble Crashers foi desinstalado.", "Cobble Crashers");
+            }
+            catch (Exception e) { MessageBox.Show("Não deu para desinstalar tudo. " + e.Message, "Cobble Crashers"); }
+        }
+
         static void Abrir()
         {
-            using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("Janela.xaml")) janela = (Window)XamlReader.Load(s);
-            var fontes = new Uri(Path.Combine(Arquivos, "fontes") + Path.DirectorySeparatorChar);
-            janela.FontFamily = new FontFamily(fontes, "./#Jersey 20, Segoe UI");
-            Achar<TextBlock>("Titulo").FontFamily = new FontFamily(fontes, "./#Jacquard 24, Georgia");
-            Achar<ImageBrush>("Fundo").ImageSource = Imagem("fundo.jpg");
-            Achar<Image>("Logo").Source = Imagem("logo-64.png");
-            janela.Icon = Imagem("logo-64.png");
-
-            janela.MouseLeftButtonDown += (s, e) => { if (e.ButtonState == MouseButtonState.Pressed) janela.DragMove(); };
+            janela = Visual.Abrir("Janela.xaml", Arquivos);
             janela.Closing += (s, e) =>
             {
                 if (ocupado && MessageBox.Show(janela, "Os arquivos ainda estão sendo instalados. Fechar mesmo assim?", "Cobble Crashers", MessageBoxButton.YesNo) == MessageBoxResult.No) e.Cancel = true;
             };
-            Achar<Button>("Fechar").Click += (s, e) => janela.Close();
-            Achar<Button>("Minimizar").Click += (s, e) => janela.WindowState = WindowState.Minimized;
             Achar<Button>("Contas").Click += (s, e) => Tentar(() => AbrirPrism(""));
             Achar<Button>("Pasta").Click += (s, e) => Tentar(() => { Directory.CreateDirectory(Jogo); Process.Start("explorer.exe", "\"" + Jogo + "\""); });
             Achar<Button>("Jogar").Click += (s, e) => Jogar();
-        }
-
-        static ImageSource Imagem(string nome)
-        {
-            var b = new BitmapImage();
-            b.BeginInit(); b.CacheOption = BitmapCacheOption.OnLoad; b.UriSource = new Uri(Path.Combine(Arquivos, nome)); b.EndInit();
-            return b;
         }
 
         static void Jogar()
