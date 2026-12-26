@@ -1,0 +1,14 @@
+﻿COBBLE CRASHERS - COMO JOGAR
+
+1. Extraia a pasta inteira para um lugar seu, como Documentos. Não use a pasta Arquivos de Programas.
+2. Abra "Cobble Crashers.exe" e clique em Jogar.
+3. Na primeira vez, entre com a conta Microsoft que tem o Minecraft e espere os downloads.
+   O jogo abre e entra no servidor sozinho.
+
+O Prism não abriu ou falta uma DLL? Rode prism\vc_redist\vc_redist.x64.exe, da Microsoft, e tente de novo.
+
+NÃO MANDE ESTA PASTA PARA OUTRA PESSOA DEPOIS DE ENTRAR: o seu login fica guardado nela.
+
+NÃO É UM PRODUTO OFICIAL DO MINECRAFT. NÃO APROVADO PELA MOJANG OU MICROSOFT, NEM ASSOCIADO A ELAS.
+O login e o jogo usam o Prism Launcher 12, sem alterações, projeto independente que não apoia este launcher.
+Licença GPL-3.0. Código: https://github.com/PrismLauncher/PrismLauncher/tree/12.0.0

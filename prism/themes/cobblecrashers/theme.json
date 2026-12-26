@@ -1,0 +1,11 @@
+{
+  "name": "Cobble Crashers",
+  "widgets": "Fusion",
+  "qssFilePath": "themeStyle.css",
+  "colors": {
+    "Window": "#1B1030", "WindowText": "#FFF6DC", "Base": "#120A1F", "AlternateBase": "#1F1238",
+    "ToolTipBase": "#3E2670", "ToolTipText": "#FFF6DC", "Text": "#FFF6DC", "Button": "#3B1F5C", "ButtonText": "#FFF6DC",
+    "BrightText": "#F6D98A", "Link": "#6FD3D3", "Highlight": "#5A2FB8", "HighlightedText": "#FFF6DC",
+    "fadeColor": "#1B1030", "fadeAmount": 0.5
+  }
+}

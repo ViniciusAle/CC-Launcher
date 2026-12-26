@@ -1,0 +1,8 @@
+# Gerados ou de terceiros: nunca vão para o git
+/dist/
+/pacotes/
+/base/
+/build/
+*.jar
+*.mrpack
+accounts.json
