@@ -293,17 +293,56 @@ namespace AstralLauncher
             return r.GetResponse().GetResponseStream();
         }
 
-        static void AbrirFreesm(string args)
+        static void GarantirAjustesFreesm()
         {
-            var exe = Path.Combine(Freesm, Config.ExeFreesm);
-            if (!File.Exists(exe))
-                throw new ErroPacote("Falta o executável \"" + Config.ExeFreesm + "\" na pasta \"" + Config.PastaFreesm + "\".");
             // Impede o Freesm de perguntar sobre migração de dados antigos do Prism, PolyMC, MultiMC ou PineconeMC
             foreach (var antigo in new[] { "Prism Launcher", "PolyMC", "MultiMC", "PineconeMC" })
             {
                 var marca = Path.Combine(Freesm, antigo + "_nomigrate.txt");
                 if (!File.Exists(marca)) try { File.WriteAllText(marca, ""); } catch (IOException) { }
             }
+
+            // Garante em instalações já existentes que o wizard de CurseForge fique desligado e o meta URL funcional seja usado
+            var cfgPath = Path.Combine(Freesm, Config.ConfigFreesm);
+            if (!File.Exists(cfgPath)) return;
+            try
+            {
+                var linhas = File.ReadAllLines(cfgPath, Encoding.UTF8).ToList();
+                bool mudou = false;
+                var defaults = new Dictionary<string, string>
+                {
+                    { "FlameKeyShouldBeFetchedOnStartup", "false" },
+                    { "IgnoreJavaWizard", "true" },
+                    { "UseSystemLocale", "false" },
+                    { "MetaURLOverride", "https://meta.prismlauncher.org/v1/" }
+                };
+                int idxGeneral = linhas.FindIndex(l => l.Trim() == "[General]");
+                if (idxGeneral < 0) { linhas.Insert(0, "[General]"); idxGeneral = 0; mudou = true; }
+                foreach (var kv in defaults)
+                {
+                    int idx = linhas.FindIndex(l => l.StartsWith(kv.Key + "=", StringComparison.OrdinalIgnoreCase));
+                    if (idx < 0)
+                    {
+                        linhas.Insert(idxGeneral + 1, kv.Key + "=" + kv.Value);
+                        mudou = true;
+                    }
+                    else if (kv.Key == "MetaURLOverride" && linhas[idx].Trim().Equals("MetaURLOverride=", StringComparison.OrdinalIgnoreCase))
+                    {
+                        linhas[idx] = kv.Key + "=" + kv.Value;
+                        mudou = true;
+                    }
+                }
+                if (mudou) File.WriteAllLines(cfgPath, linhas, new UTF8Encoding(false));
+            }
+            catch (IOException) { }
+        }
+
+        static void AbrirFreesm(string args)
+        {
+            var exe = Path.Combine(Freesm, Config.ExeFreesm);
+            if (!File.Exists(exe))
+                throw new ErroPacote("Falta o executável \"" + Config.ExeFreesm + "\" na pasta \"" + Config.PastaFreesm + "\".");
+            GarantirAjustesFreesm();
             var i = new ProcessStartInfo(exe, args) { WorkingDirectory = Freesm, UseShellExecute = false };
             i.EnvironmentVariables.Remove(Config.EnvDataDirFreesm);
             Process.Start(i);
