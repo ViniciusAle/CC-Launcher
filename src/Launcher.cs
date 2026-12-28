@@ -298,6 +298,12 @@ namespace AstralLauncher
             var exe = Path.Combine(Freesm, Config.ExeFreesm);
             if (!File.Exists(exe))
                 throw new ErroPacote("Falta o executável \"" + Config.ExeFreesm + "\" na pasta \"" + Config.PastaFreesm + "\".");
+            // Impede o Freesm de perguntar sobre migração de dados antigos do Prism, PolyMC, MultiMC ou PineconeMC
+            foreach (var antigo in new[] { "Prism Launcher", "PolyMC", "MultiMC", "PineconeMC" })
+            {
+                var marca = Path.Combine(Freesm, antigo + "_nomigrate.txt");
+                if (!File.Exists(marca)) try { File.WriteAllText(marca, ""); } catch (IOException) { }
+            }
             var i = new ProcessStartInfo(exe, args) { WorkingDirectory = Freesm, UseShellExecute = false };
             i.EnvironmentVariables.Remove(Config.EnvDataDirFreesm);
             Process.Start(i);

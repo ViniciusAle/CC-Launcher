@@ -123,15 +123,19 @@ Copy-Item "$r\arte\logo.png" "$dist\arquivos\"
 if (Test-Path "$r\light.txt") { Copy-Item "$r\light.txt" "$dist\arquivos\" }
 Copy-Item "$r\LEIA-ME.txt" $dist
 
-# Freesm portátil: copia apenas binários/DLLs, tema e instância única
+# Freesm portátil: copia apenas binários/DLLs, tema, tradução pt_BR e instância única
 if (-not $SomentePreview) {
     $programa = '*.dll', 'freesmlauncher*.exe', 'qt.conf', 'qtlogging.ini', 'iconengines', 'imageformats', 'jars', 'platforms', 'styles', 'tls', 'vc_redist'
     foreach ($p in $programa) { Copy-Item -Recurse "$Base\$p" "$dist\freesm\" -ErrorAction SilentlyContinue }
-    $pt = "$env:APPDATA\FreesmLauncher\translations"
-    if (Test-Path "$pt\mmc_pt_BR.qm") { Copy-Item "$pt\mmc_pt_BR.qm", "$pt\index_v2.json" "$dist\freesm\translations\" -ErrorAction SilentlyContinue }
 }
 Set-Content -Encoding ascii "$dist\freesm\portable.txt" ''
+foreach ($antigo in 'Prism Launcher', 'PolyMC', 'MultiMC', 'PineconeMC') {
+    Set-Content -Encoding ascii "$dist\freesm\${antigo}_nomigrate.txt" ''
+}
 Copy-Item -Recurse "$r\freesm\themes", "$r\freesm\catpacks", "$r\freesm\freesmlauncher.cfg" "$dist\freesm\"
+if (Test-Path "$r\freesm\translations") {
+    Copy-Item "$r\freesm\translations\*" "$dist\freesm\translations\" -ErrorAction SilentlyContinue
+}
 Copy-Item "$dist\arquivos\fundo.jpg" "$dist\freesm\catpacks\cobblecrashers\"
 Copy-Item "$r\arte\logo.png" "$dist\freesm\icons\cobblecrashers.png"
 Copy-Item "$r\freesm\instancia\*" "$dist\freesm\instances\cobblecrashers\"
