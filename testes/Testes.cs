@@ -25,6 +25,7 @@ static class Testes
             TestarInstalacaoPreservaJogador(tmp);
             TestarJavaConfig();
             TestarMemoriaRam(tmp);
+            TestarAtualizadorGitHub(tmp);
             Console.WriteLine("TODOS OS TESTES PASSARAM.");
             return 0;
         }
@@ -217,5 +218,53 @@ static class Testes
         Assert(Memoria.LerGb(cfg, 14) == 8, "Deve salvar e reler 8 GB");
         Assert(File.ReadAllText(cfg).Contains("MaxMemAlloc=8192"), "MaxMemAlloc deve ser 8192 MB");
         Assert(File.ReadAllText(inst).Contains("OverrideMemory=false"), "Instância deve usar a RAM configurada no launcher");
+    }
+
+    static void TestarAtualizadorGitHub(string tmp)
+    {
+        var packV1 = Encoding.UTF8.GetBytes("mrpack-v1");
+        var packV2 = Encoding.UTF8.GetBytes("mrpack-v2-atualizado");
+        string sha1, sha2;
+        using (var h = SHA256.Create())
+        {
+            sha1 = BitConverter.ToString(h.ComputeHash(packV1)).Replace("-", "").ToLowerInvariant();
+            sha2 = BitConverter.ToString(h.ComputeHash(packV2)).Replace("-", "").ToLowerInvariant();
+        }
+
+        string versaoAtual = "1.0.0", shaAtual = sha1;
+        byte[] bytesAtual = packV1;
+
+        var atu = new Atualizador(
+            "https://raw.githubusercontent.com/ViniciusAle/CC-Launcher/main/modpack/versao.json",
+            "https://raw.githubusercontent.com/ViniciusAle/CC-Launcher/main/modpack/",
+            url =>
+            {
+                if (url.Contains("versao.json"))
+                {
+                    var j = "{\"versao\":\"" + versaoAtual + "\",\"arquivo\":\"CobbleCrashers.mrpack\",\"sha256\":\"" + shaAtual + "\",\"tamanho\":" + bytesAtual.Length + "}";
+                    return new MemoryStream(Encoding.UTF8.GetBytes(j));
+                }
+                return new MemoryStream(bytesAtual);
+            });
+
+        var pastaArq = Path.Combine(tmp, "arquivos-upd");
+        Directory.CreateDirectory(pastaArq);
+
+        // Sem pacote local: deve detectar atualização disponível e baixar v1
+        var r1 = atu.Verificar(pastaArq);
+        Assert(r1.TemAtualizacao && r1.Remoto.Versao == "1.0.0", "Deve pedir download inicial do modpack");
+        atu.BaixarAtualizacao(r1.Remoto, pastaArq, (t, p) => { });
+        Assert(File.Exists(Path.Combine(pastaArq, "pacote.mrpack")), "pacote.mrpack deve ser salvo");
+
+        // Conferência logo após baixar: já está atualizado
+        var r2 = atu.Verificar(pastaArq);
+        Assert(!r2.TemAtualizacao, "Não deve acusar atualização quando SHA-256 bate");
+
+        // Simula nova versão publicada no Git (v1.1.0)
+        versaoAtual = "1.1.0"; shaAtual = sha2; bytesAtual = packV2;
+        var r3 = atu.Verificar(pastaArq);
+        Assert(r3.TemAtualizacao && r3.Remoto.Versao == "1.1.0", "Deve detectar nova versão no Git");
+        atu.BaixarAtualizacao(r3.Remoto, pastaArq, (t, p) => { });
+        Assert(Atualizador.CalcularSha256(Path.Combine(pastaArq, "pacote.mrpack")) == sha2, "Modpack deve atualizar para v1.1.0");
     }
 }

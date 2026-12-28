@@ -35,6 +35,7 @@
         </StackPanel>
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+          <Button x:Name="Atualizar" Style="{StaticResource Leve}" Content="↻ Verificar atualização" Height="34" Padding="12,0" Margin="0,0,8,0" ToolTip="Verifica no GitHub se saiu uma versão mais recente do modpack Cobble Crashers."/>
           <Button x:Name="Minimizar" Style="{StaticResource Leve}" Content="–" Width="40" Height="34" Padding="0" Margin="0,0,8,0" AutomationProperties.Name="Minimizar"/>
           <Button x:Name="Fechar" Style="{StaticResource Leve}" Content="×" Width="40" Height="34" Padding="0" AutomationProperties.Name="Fechar"/>
         </StackPanel>
@@ -71,7 +72,7 @@
             </Border>
           </StackPanel>
 
-          <!-- Controles simples: Nick offline + RAM + Versão Light + Contas e configurações + Pasta -->
+          <!-- Controles simples: Nick offline + RAM + Versão Leve + Contas e configurações + Pasta -->
           <Grid Grid.Row="1" Grid.Column="0" Margin="0,0,18,0">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="154"/>

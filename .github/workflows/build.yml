@@ -1,0 +1,51 @@
+name: Build Cobble Crashers Installer
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run unit tests
+        shell: pwsh
+        run: powershell -ExecutionPolicy Bypass -File testar.ps1
+
+      - name: Download Freesm Launcher Portable (Windows x64)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force base\freesm | Out-Null
+          $rel = Invoke-RestMethod -Uri 'https://api.github.com/repos/FreesmTeam/FreesmLauncher/releases/latest' -Headers @{ 'User-Agent' = 'CobbleCrashersCI' }
+          $asset = $rel.assets | Where-Object { $_.name -match 'Windows.*MSVC.*Portable.*\.zip$' -and $_.name -notmatch 'arm64' } | Select-Object -First 1
+          curl.exe -fsSL -o base\freesm.zip $asset.browser_download_url
+          Expand-Archive -Path base\freesm.zip -DestinationPath base\freesm -Force
+          Remove-Item base\freesm.zip
+
+      - name: Build launcher and Inno Setup installer
+        shell: pwsh
+        run: powershell -ExecutionPolicy Bypass -File montar.ps1
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CobbleCrashers-Installer
+          path: |
+            dist/Instalar Cobble Crashers.exe
+            dist/SHA256SUMS.txt
+
+      - name: Publish GitHub Release on tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/Instalar Cobble Crashers.exe
+            dist/SHA256SUMS.txt

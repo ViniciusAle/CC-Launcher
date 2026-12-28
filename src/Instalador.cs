@@ -10,8 +10,13 @@ using System.Windows;
 using System.Windows.Controls;
 
 [assembly: AssemblyTitle("Instalador do " + AstralLauncher.Config.Nome)]
+[assembly: AssemblyDescription(AstralLauncher.Config.Descricao)]
+[assembly: AssemblyCompany(AstralLauncher.Config.Empresa)]
 [assembly: AssemblyProduct(AstralLauncher.Config.Nome)]
+[assembly: AssemblyCopyright("Cobble Crashers")]
 [assembly: AssemblyVersion(AstralLauncher.Config.Versao + ".0")]
+[assembly: AssemblyFileVersion(AstralLauncher.Config.Versao + ".0")]
+[assembly: AssemblyInformationalVersion(AstralLauncher.Config.Versao)]
 [assembly: TargetFramework(".NETFramework,Version=v4.7.2")]
 
 namespace AstralLauncher

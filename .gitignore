@@ -4,5 +4,6 @@
 /build/
 *.jar
 *.mrpack
+!modpack/*.mrpack
 accounts.json
 ultimo-nick.txt

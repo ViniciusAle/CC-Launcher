@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Text;
 using System.Threading;
@@ -13,8 +14,13 @@ using System.Windows.Controls;
 using System.Windows.Threading;
 
 [assembly: AssemblyTitle(AstralLauncher.Config.Nome)]
+[assembly: AssemblyDescription(AstralLauncher.Config.Descricao)]
+[assembly: AssemblyCompany(AstralLauncher.Config.Empresa)]
 [assembly: AssemblyProduct(AstralLauncher.Config.Nome)]
+[assembly: AssemblyCopyright("Cobble Crashers")]
 [assembly: AssemblyVersion(AstralLauncher.Config.Versao + ".0")]
+[assembly: AssemblyFileVersion(AstralLauncher.Config.Versao + ".0")]
+[assembly: AssemblyInformationalVersion(AstralLauncher.Config.Versao)]
 [assembly: TargetFramework(".NETFramework,Version=v4.7.2")]
 
 namespace AstralLauncher
@@ -45,9 +51,14 @@ namespace AstralLauncher
         [STAThread]
         static int Main(string[] args)
         {
+            if (args.Contains("--preparar-java"))
+            {
+                try { new Java(Raiz).Garantir(Java.Candidatos(), (t, p) => { }); return 0; }
+                catch (Exception) { return 0; }
+            }
             if (args.Contains("--so-instalar"))
             {
-                try { SincronizarPacote((t, p) => { }); return 0; }
+                try { GarantirESincronizarPacote((t, p) => { }); return 0; }
                 catch (Exception e) { File.WriteAllText(Path.Combine(Raiz, "erro.txt"), e.ToString()); return 1; }
             }
             if (args.Contains("--desinstalar")) { Desinstalar(); return 0; }
@@ -69,14 +80,14 @@ namespace AstralLauncher
             var pasta = Raiz.TrimEnd('\\');
             if (!Instalacao.EhNossa(pasta))
             {
-                MessageBox.Show("Esta cópia não foi instalada pelo instalador. Para remover, basta apagar a pasta dela.", Config.Nome);
+                MessageBox.Show("Use Configurações do Windows > Aplicativos > Cobble Crashers para desinstalar.", Config.Nome);
                 return;
             }
             if (MessageBox.Show("Desinstalar o " + Config.Nome + "?\n\nIsto também apaga as contas, opções, mundos e mods salvos nesta pasta.",
                     Config.Nome, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
-            var copia = Path.Combine(Path.GetTempPath(), "CobbleCrashers-desinstalar-" + Guid.NewGuid().ToString("N") + ".exe");
-            File.Copy(Assembly.GetExecutingAssembly().Location, copia);
-            Process.Start(new ProcessStartInfo(copia, "--apagar \"" + pasta + "\"") { UseShellExecute = false, WorkingDirectory = Path.GetTempPath() });
+            var cmd = "/c ping 127.0.0.1 -n 3 > nul & rmdir /s /q \"" + pasta + "\"";
+            Instalacao.Desregistrar(pasta);
+            Process.Start(new ProcessStartInfo("cmd.exe", cmd) { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = Path.GetTempPath() });
         }
 
         static void TerminarDesinstalacao(string pasta)
@@ -100,7 +111,6 @@ namespace AstralLauncher
             if (File.Exists(ArquivoNick))
                 campoNick.Text = File.ReadAllText(ArquivoNick, Encoding.UTF8).Trim();
 
-            // Configuração direta de RAM do modpack
             ramSistemaGb = Memoria.TotalSistemaGb();
             ramMaxGb = Memoria.MaximoSeguroGb(ramSistemaGb);
             ramGb = Memoria.LerGb(CfgFreesm, ramMaxGb);
@@ -125,10 +135,11 @@ namespace AstralLauncher
 
             janela.Closing += (s, e) =>
             {
-                if (ocupado && MessageBox.Show(janela, "O modpack ainda está sendo preparado. Fechar mesmo assim?", Config.Nome, MessageBoxButton.YesNo) == MessageBoxResult.No)
+                if (ocupado && MessageBox.Show(janela, "O modpack ainda está sendo atualizado. Fechar mesmo assim?", Config.Nome, MessageBoxButton.YesNo) == MessageBoxResult.No)
                     e.Cancel = true;
             };
 
+            Achar<Button>("Atualizar").Click += (s, e) => VerificarAtualizacaoManual();
             Achar<Button>("Contas").Click += (s, e) => Tentar(() => AbrirFreesm(""));
             Achar<Button>("Pasta").Click += (s, e) => Tentar(() => { Directory.CreateDirectory(Jogo); Process.Start("explorer.exe", "\"" + Jogo + "\""); });
             Achar<Button>("Jogar").Click += (s, e) =>
@@ -137,7 +148,6 @@ namespace AstralLauncher
                 else Jogar();
             };
 
-            // Monitora continuamente se o jogo já está rodando (inclusive se o launcher for reaberto com o jogo aberto)
             monitor = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             monitor.Tick += (s, e) => AtualizarEstadoJogo();
             monitor.Start();
@@ -145,10 +155,91 @@ namespace AstralLauncher
             {
                 rodando = true;
                 viuJogo = JogoAberto(false);
-                minimizou = true; // já estava aberto antes de abrir o launcher: não minimiza sozinho
+                minimizou = true;
                 DefinirModoRodando(true, viuJogo ? "O jogo já está em execução. Use ENCERRAR para forçar o fechamento se travar."
                                                  : "O jogo está iniciando. Use ENCERRAR se precisar cancelar.");
             }
+            else
+            {
+                ChecarAtualizacaoSilenciosa();
+            }
+        }
+
+        static void ChecarAtualizacaoSilenciosa()
+        {
+            var t = new Thread(() =>
+            {
+                try
+                {
+                    var res = new Atualizador().Verificar(Arquivos);
+                    if (res.TemAtualizacao)
+                    {
+                        janela.Dispatcher.BeginInvoke((Action)(() =>
+                        {
+                            if (ocupado || rodando) return;
+                            Achar<Button>("Atualizar").Content = "↻ Atualizar (v" + res.Remoto.Versao + ")";
+                            Mostrar(File.Exists(ArquivoPacoteMrpack)
+                                ? "Nova versão do modpack disponível no GitHub (v" + res.Remoto.Versao + ")! Clique em Atualizar."
+                                : "Pronto para baixar o modpack Cobble Crashers (v" + res.Remoto.Versao + "). Clique em JOGAR ou Atualizar.", 0);
+                        }));
+                    }
+                }
+                catch (Exception) { }
+            });
+            t.IsBackground = true;
+            t.Start();
+        }
+
+        static void VerificarAtualizacaoManual()
+        {
+            if (ocupado || rodando) return;
+            ocupado = true;
+            Achar<Button>("Jogar").IsEnabled = false;
+            DefinirControlesLivres(false);
+            Mostrar("Verificando atualizações do modpack no GitHub…", 0);
+
+            var tarefa = new Thread(() =>
+            {
+                Exception erro = null;
+                string mensagemFinal = null;
+                int ultimo = -1; string texto = null;
+                Action<string, double> reportar = (t, p) =>
+                {
+                    int agora = (int)(p * 200);
+                    if (agora == ultimo && t == texto) return;
+                    ultimo = agora; texto = t;
+                    janela.Dispatcher.BeginInvoke((Action)(() => Mostrar(t + "…", p)));
+                };
+
+                try
+                {
+                    var atu = new Atualizador();
+                    var res = atu.Verificar(Arquivos);
+                    if (!res.TemAtualizacao)
+                    {
+                        mensagemFinal = "Você já está com a versão mais recente do modpack (v" + res.Remoto.Versao + ").";
+                    }
+                    else
+                    {
+                        atu.BaixarAtualizacao(res.Remoto, Arquivos, reportar);
+                        SincronizarPacoteLocal(reportar);
+                        mensagemFinal = "Modpack atualizado para v" + res.Remoto.Versao + "! Pronto para jogar.";
+                    }
+                }
+                catch (Exception e) { erro = e; }
+
+                janela.Dispatcher.BeginInvoke((Action)(() =>
+                {
+                    ocupado = false;
+                    Achar<Button>("Jogar").IsEnabled = true;
+                    DefinirControlesLivres(true);
+                    if (erro != null) { Mostrar(Explicar(erro), 0); return; }
+                    Achar<Button>("Atualizar").Content = "↻ Verificar atualização";
+                    Mostrar(mensagemFinal, 0);
+                }));
+            });
+            tarefa.IsBackground = true;
+            tarefa.Start();
         }
 
         static void AlterarRam(int delta)
@@ -174,6 +265,7 @@ namespace AstralLauncher
         {
             Achar<TextBox>("Nick").IsEnabled = livre;
             Achar<CheckBox>("Light").IsEnabled = livre;
+            Achar<Button>("Atualizar").IsEnabled = livre;
             Achar<Button>("RamMenos").IsEnabled = livre && ramGb > Memoria.MinimoGb;
             Achar<Button>("RamMais").IsEnabled = livre && ramGb < ramMaxGb;
         }
@@ -210,10 +302,55 @@ namespace AstralLauncher
             return false;
         }
 
+        // Usa a API pública CreateToolhelp32Snapshot (kernel32.dll) para mapear processos filhos sem chamar ntdll.dll
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        struct PROCESSENTRY32
+        {
+            public uint dwSize;
+            public uint cntUsage;
+            public uint th32ProcessID;
+            public IntPtr th32DefaultHeapID;
+            public uint th32ModuleID;
+            public uint cntThreads;
+            public uint th32ParentProcessID;
+            public int pcPriClassBase;
+            public uint dwFlags;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)]
+            public string szExeFile;
+        }
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        static extern IntPtr CreateToolhelp32Snapshot(uint dwFlags, uint th32ProcessID);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        static extern bool Process32First(IntPtr hSnapshot, ref PROCESSENTRY32 lppe);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        static extern bool Process32Next(IntPtr hSnapshot, ref PROCESSENTRY32 lppe);
+        [DllImport("kernel32.dll", SetLastError = true)]
+        static extern bool CloseHandle(IntPtr hObject);
+
+        static Dictionary<int, int> MapaPais()
+        {
+            var mapa = new Dictionary<int, int>();
+            var snap = CreateToolhelp32Snapshot(2, 0); // TH32CS_SNAPPROCESS
+            if (snap == IntPtr.Zero || snap == new IntPtr(-1)) return mapa;
+            try
+            {
+                var e = new PROCESSENTRY32 { dwSize = (uint)Marshal.SizeOf(typeof(PROCESSENTRY32)) };
+                if (Process32First(snap, ref e))
+                {
+                    do { mapa[(int)e.th32ProcessID] = (int)e.th32ParentProcessID; }
+                    while (Process32Next(snap, ref e));
+                }
+            }
+            finally { CloseHandle(snap); }
+            return mapa;
+        }
+
         static List<int> AcharPidsJogo(bool apenasComJanela)
         {
             var nossosFreesm = new HashSet<int>();
             Aberto(Config.ProcessoFreesm, p => { nossosFreesm.Add(p.Id); return false; });
+            var pais = nossosFreesm.Count > 0 ? MapaPais() : null;
 
             var ativos = new HashSet<int>();
             var resultado = new List<int>();
@@ -221,8 +358,10 @@ namespace AstralLauncher
                 using (p)
                     try
                     {
+                        int pai = 0;
+                        bool filhoFreesm = pais != null && pais.TryGetValue(p.Id, out pai) && nossosFreesm.Contains(pai);
                         bool ehNosso = PidsJogo.Contains(p.Id)
-                            || nossosFreesm.Contains(Pai(p))
+                            || filhoFreesm
                             || p.MainModule.FileName.StartsWith(Freesm, StringComparison.OrdinalIgnoreCase);
                         if (!ehNosso) continue;
                         ativos.Add(p.Id);
@@ -238,15 +377,6 @@ namespace AstralLauncher
         }
 
         static bool JogoAberto(bool comJanela) { return AcharPidsJogo(comJanela).Count > 0; }
-
-        [System.Runtime.InteropServices.DllImport("ntdll.dll")]
-        static extern int NtQueryInformationProcess(IntPtr processo, int classe, IntPtr[] info, int tamanho, IntPtr devolvido);
-        static int Pai(Process p)
-        {
-            var info = new IntPtr[6];
-            return NtQueryInformationProcess(p.Handle, 0, info, 6 * IntPtr.Size, IntPtr.Zero) == 0 ? (int)info[5].ToInt64() : 0;
-        }
-
         static bool FreesmAberto { get { return Aberto(Config.ProcessoFreesm, p => true); } }
         static bool FreesmEscondido { get { return Aberto(Config.ProcessoFreesm, p => p.MainWindowHandle == IntPtr.Zero); } }
 
@@ -279,9 +409,7 @@ namespace AstralLauncher
                 return;
             }
 
-            // Aguardando o Freesm baixar bibliotecas / abrir o Minecraft
             if (!viuJogo && (FreesmAberto || DateTime.UtcNow - inicioLancamento < TimeSpan.FromSeconds(5))) return;
-            // O Freesm abre um Java rápido para validar versão antes do jogo em si
             if (viuJogo && !minimizou && FreesmAberto && ++semJogo < 10) return;
 
             viuJogo = false;
@@ -350,15 +478,17 @@ namespace AstralLauncher
             {
                 Exception erro = null;
                 int ultimo = -1; string texto = null;
+                Action<string, double> reportar = (t, p) =>
+                {
+                    int agora = (int)(p * 200);
+                    if (agora == ultimo && t == texto) return;
+                    ultimo = agora; texto = t;
+                    janela.Dispatcher.BeginInvoke((Action)(() => Mostrar(t + "…", p)));
+                };
                 try
                 {
-                    SincronizarPacote((t, p) =>
-                    {
-                        int agora = (int)(p * 200);
-                        if (agora == ultimo && t == texto) return;
-                        ultimo = agora; texto = t;
-                        janela.Dispatcher.BeginInvoke((Action)(() => Mostrar(t + "…", p)));
-                    });
+                    try { new Java(Raiz).Garantir(Java.Candidatos(), reportar); } catch (Exception) { }
+                    GarantirESincronizarPacote(reportar);
                     if (nick.Length > 0)
                         Contas.GarantirOffline(Path.Combine(Freesm, "accounts.json"), nick);
                 }
@@ -370,8 +500,7 @@ namespace AstralLauncher
                     Achar<Button>("Jogar").IsEnabled = true;
                     if (erro != null) { DefinirControlesLivres(true); Mostrar(Explicar(erro), 0); return; }
 
-                    // Não passar --offline: no Freesm, --offline bloqueia o download das bibliotecas do Minecraft/NeoForge.
-                    // Com a conta do tipo "Offline" já garantida em accounts.json, --profile usa a conta offline E baixa as bibliotecas normalmente.
+                    Achar<Button>("Atualizar").Content = "↻ Verificar atualização";
                     var args = "--launch \"" + Config.Instancia + "\"";
                     if (nick.Length > 0)
                         args += " --profile \"" + nick + "\"";
@@ -402,13 +531,24 @@ namespace AstralLauncher
 
         static string Explicar(Exception e)
         {
-            if (e is ErroPacote || e is ErroConta) return e.Message;
-            if (e is WebException) return "Não foi possível baixar os arquivos do modpack. Verifique a internet e tente novamente.";
+            if (e is ErroPacote || e is ErroConta || e is ErroAtualizacao) return e.Message;
+            if (e is WebException) return "Não foi possível conectar ao servidor de arquivos. Verifique sua internet e tente novamente.";
             if (e is UnauthorizedAccessException || e is IOException) return "Não foi possível gravar os arquivos. Feche o Minecraft e tente novamente. (" + e.Message + ")";
             return "Algo deu errado: " + e.Message;
         }
 
-        static void SincronizarPacote(Action<string, double> avisar)
+        static void GarantirESincronizarPacote(Action<string, double> avisar)
+        {
+            if (!File.Exists(ArquivoPacoteMrpack) && !File.Exists(ArquivoPacoteZip))
+            {
+                var atu = new Atualizador();
+                var remoto = atu.ConsultarRemoto();
+                atu.BaixarAtualizacao(remoto, Arquivos, avisar);
+            }
+            SincronizarPacoteLocal(avisar);
+        }
+
+        static void SincronizarPacoteLocal(Action<string, double> avisar)
         {
             var pacote = File.Exists(ArquivoPacoteMrpack) ? ArquivoPacoteMrpack : File.Exists(ArquivoPacoteZip) ? ArquivoPacoteZip : null;
             if (pacote == null) return;
@@ -427,14 +567,12 @@ namespace AstralLauncher
 
         static void GarantirAjustesFreesm()
         {
-            // Impede o Freesm de perguntar sobre migração de dados antigos do Prism, PolyMC, MultiMC ou PineconeMC
             foreach (var antigo in new[] { "Prism Launcher", "PolyMC", "MultiMC", "PineconeMC" })
             {
                 var marca = Path.Combine(Freesm, antigo + "_nomigrate.txt");
                 if (!File.Exists(marca)) try { File.WriteAllText(marca, ""); } catch (IOException) { }
             }
 
-            // Garante em instalações já existentes que o wizard de CurseForge fique desligado e o meta URL funcional seja usado
             if (!File.Exists(CfgFreesm)) return;
             try
             {

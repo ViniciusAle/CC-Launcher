@@ -1,12 +1,12 @@
 ﻿<#
 Monta em dist\ a pasta portátil do Cobble Crashers (base Freesm Launcher) e o instalador "Instalar Cobble Crashers.exe".
-  -Pacote          Opcional: caminho do .mrpack (preferencial) ou .zip de instância Prism/Freesm (padrão: o mais novo em pacotes\).
   -Base            Pasta do Freesm Launcher para Windows (padrão: base\freesm ou FreesmLauncher instalado no computador).
+  -IncluirModpack  Opcional: embute modpack\CobbleCrashers.mrpack no instalador (por padrão o launcher baixa direto do GitHub, deixando o instalador leve ~25 MB e com menos falsos positivos).
   -SomentePreview  Compila apenas a interface sem exigir o binário do Freesm nem empacotar o instalador.
 #>
 param(
-    [string]$Pacote,
     [string]$Base,
+    [switch]$IncluirModpack,
     [switch]$SomentePreview
 )
 $ErrorActionPreference = 'Stop'
@@ -15,15 +15,6 @@ $r = $PSScriptRoot
 $dist = "$r\dist\CobbleCrashers"
 $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 $wpf = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\WPF"
-
-if (-not $Pacote -and (Test-Path "$r\pacotes")) {
-    $Pacote = Get-ChildItem "$r\pacotes\*.mrpack" -ErrorAction SilentlyContinue |
-        Sort-Object LastWriteTime | Select-Object -Last 1 -ExpandProperty FullName
-    if (-not $Pacote) {
-        $Pacote = Get-ChildItem "$r\pacotes\*.zip" -ErrorAction SilentlyContinue |
-            Sort-Object LastWriteTime | Select-Object -Last 1 -ExpandProperty FullName
-    }
-}
 
 if (-not $SomentePreview) {
     if (-not $Base) {
@@ -39,9 +30,10 @@ Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
-# Valida light.txt contra o modpack antes de montar
-if ($Pacote -and (Test-Path $Pacote) -and (Test-Path "$r\light.txt")) {
-    $zipCheck = [IO.Compression.ZipFile]::OpenRead($Pacote)
+# Valida light.txt contra o modpack publicado em modpack\CobbleCrashers.mrpack
+$modpackGit = "$r\modpack\CobbleCrashers.mrpack"
+if ((Test-Path $modpackGit) -and (Test-Path "$r\light.txt")) {
+    $zipCheck = [IO.Compression.ZipFile]::OpenRead($modpackGit)
     try {
         $listaArquivos = @()
         $idxEntry = $zipCheck.GetEntry('modrinth.index.json')
@@ -50,8 +42,6 @@ if ($Pacote -and (Test-Path $Pacote) -and (Test-Path "$r\light.txt")) {
             try { $idxJson = $leitor.ReadToEnd() | ConvertFrom-Json } finally { $leitor.Dispose() }
             $listaArquivos += @($idxJson.files | ForEach-Object { $_.path })
             $listaArquivos += @($zipCheck.Entries.FullName | Where-Object { $_ -match '^(client-)?overrides/' } | ForEach-Object { $_ -replace '^(client-)?overrides/', '' })
-        } else {
-            $listaArquivos += @($zipCheck.Entries.FullName | Where-Object { $_ -like 'minecraft/*' } | ForEach-Object { $_.Substring(10) })
         }
     } finally { $zipCheck.Dispose() }
 
@@ -68,10 +58,9 @@ if ($Pacote -and (Test-Path $Pacote) -and (Test-Path "$r\light.txt")) {
         }
         $achou
     }) | Sort-Object -Unique
-    Write-Host "Desligados na Versão Light: $($fora -join ', ')"
+    Write-Host "Desligados na Versão Leve: $($fora -join ', ')"
 }
 
-# Nunca apaga uma pasta de saída que já tenha contas salvas dentro
 if (Test-Path "$dist\freesm\accounts.json") {
     throw "$dist já possui accounts.json. Mova ou apague essa pasta antes de montar novamente."
 }
@@ -111,19 +100,27 @@ foreach ($p in $png) {
 foreach ($p in $png) { $w.Write([byte[]]$p.D) }
 $w.Close()
 
-# Compila o launcher WPF
+# Compila o launcher WPF com manifesto Win32 (asInvoker) e metadados completos
 & $csc /nologo /codepage:65001 /optimize /target:winexe /out:"$dist\Cobble Crashers.exe" /win32icon:"$r\build\icone.ico" `
+    /win32manifest:"$r\src\app.manifest" `
     /resource:"$r\src\Janela.xaml,Janela.xaml" /resource:"$r\src\Estilos.xaml,Estilos.xaml" /lib:"$wpf" `
     /r:PresentationCore.dll /r:PresentationFramework.dll /r:WindowsBase.dll /r:System.Xaml.dll `
     /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Web.Extensions.dll /r:Microsoft.CSharp.dll `
-    "$r\src\Config.cs" "$r\src\Launcher.cs" "$r\src\Memoria.cs" "$r\src\Contas.cs" "$r\src\Pacote.cs" "$r\src\Instalacao.cs" "$r\src\Visual.cs"
+    "$r\src\Config.cs" "$r\src\Launcher.cs" "$r\src\Atualizador.cs" "$r\src\Java.cs" "$r\src\Memoria.cs" "$r\src\Contas.cs" "$r\src\Pacote.cs" "$r\src\Instalacao.cs" "$r\src\Visual.cs"
 if ($LASTEXITCODE) { throw 'O Cobble Crashers Launcher não compilou.' }
 
 Copy-Item "$r\arte\logo.png" "$dist\arquivos\"
 if (Test-Path "$r\light.txt") { Copy-Item "$r\light.txt" "$dist\arquivos\" }
+if ($IncluirModpack -and (Test-Path $modpackGit)) {
+    Copy-Item $modpackGit "$dist\arquivos\pacote.mrpack"
+    if (Test-Path "$r\modpack\versao.json") { Copy-Item "$r\modpack\versao.json" "$dist\arquivos\versao.json" }
+    Write-Host "Modpack embutido offline no instalador."
+} else {
+    Write-Host "Modo leve: o launcher baixará automaticamente o modpack mais atual do GitHub (modpack/CobbleCrashers.mrpack)."
+}
 Copy-Item "$r\LEIA-ME.txt" $dist
 
-# Freesm portátil: copia apenas binários/DLLs, tema, tradução pt_BR e instância única
+# Freesm portátil: binários, tema, tradução pt_BR, bloqueio de migração e instância única
 if (-not $SomentePreview) {
     $programa = '*.dll', 'freesmlauncher*.exe', 'qt.conf', 'qtlogging.ini', 'iconengines', 'imageformats', 'jars', 'platforms', 'styles', 'tls', 'vc_redist'
     foreach ($p in $programa) { Copy-Item -Recurse "$Base\$p" "$dist\freesm\" -ErrorAction SilentlyContinue }
@@ -140,93 +137,51 @@ Copy-Item "$dist\arquivos\fundo.jpg" "$dist\freesm\catpacks\cobblecrashers\"
 Copy-Item "$r\arte\logo.png" "$dist\freesm\icons\cobblecrashers.png"
 Copy-Item "$r\freesm\instancia\*" "$dist\freesm\instances\cobblecrashers\"
 
-# Empacota o modpack único (.mrpack ou .zip) filtrando arquivos pessoais/cache (saves, screenshots, .mixin.out, debug, xaero)
-$permitidos = 'mods/', 'resourcepacks/', 'config/', 'shaderpacks/', 'datapacks/', 'kubejs/', 'cobblemon/', 'showdown/'
-$doJogador = 'options.txt', 'servers.dat', 'icon.png'
-
-if ($Pacote -and (Test-Path $Pacote)) {
-    $ehMrpack = $Pacote.EndsWith('.mrpack', [StringComparison]::OrdinalIgnoreCase)
-    $outPath = if ($ehMrpack) { "$dist\arquivos\pacote.mrpack" } else { "$dist\arquivos\pacote.zip" }
-    Write-Host "Filtrando modpack (removendo saves, screenshots, debug e cache pessoal): $Pacote"
-
-    $inZip = [IO.Compression.ZipFile]::OpenRead($Pacote)
-    $outZip = [IO.Compression.ZipFile]::Open($outPath, [IO.Compression.ZipArchiveMode]::Create)
-    $incluidos = 0; $ignorados = 0
-    try {
-        if (-not $ehMrpack) {
-            $mmc = $inZip.GetEntry('mmc-pack.json')
-            if ($mmc) { [IO.Compression.ZipFileExtensions]::ExtractToFile($mmc, "$dist\freesm\instances\cobblecrashers\mmc-pack.json", $true) }
-        }
-        foreach ($e in $inZip.Entries) {
-            if ($e.FullName.EndsWith('/')) { continue }
-            $norm = $e.FullName.Replace('\', '/')
-            $manter = $false
-            if ($ehMrpack -and $norm -eq 'modrinth.index.json') {
-                $manter = $true
-            } else {
-                $rel = $null
-                if ($ehMrpack) {
-                    if ($norm -match '^(client-)?overrides/(.+)$') { $rel = $Matches[2] }
-                } else {
-                    if ($norm.StartsWith('minecraft/', [StringComparison]::OrdinalIgnoreCase)) { $rel = $norm.Substring(10) }
-                }
-                if ($rel) {
-                    if ($doJogador -contains $rel) { $manter = $true }
-                    else {
-                        foreach ($pref in $permitidos) {
-                            if ($rel.StartsWith($pref, [StringComparison]::OrdinalIgnoreCase)) { $manter = $true; break }
-                        }
-                    }
-                }
-            }
-            if (-not $manter) { $ignorados++; continue }
-            $destEntry = $outZip.CreateEntry($norm, [IO.Compression.CompressionLevel]::Fastest)
-            $sIn = $e.Open(); $sOut = $destEntry.Open()
-            try { $sIn.CopyTo($sOut) } finally { $sOut.Dispose(); $sIn.Dispose() }
-            $incluidos++
-        }
-    } finally {
-        $outZip.Dispose()
-        $inZip.Dispose()
-    }
-    $mb = [math]::Round((Get-Item $outPath).Length / 1MB, 2)
-    Write-Host "Modpack empacotado: $incluidos arquivos incluídos, $ignorados pessoais/cache ignorados ($mb MB)."
-} else {
-    Write-Host "Aviso: nenhum .mrpack ou .zip encontrado em pacotes\."
-}
-
 if ($SomentePreview) {
     Write-Host "Preview compilado com sucesso em: $dist\Cobble Crashers.exe"
     exit 0
 }
 
-# Empacota o instalador de arquivo único
-$z = "$r\build\launcher.zip"
-if (Test-Path $z) { Remove-Item $z }
-Write-Host "Gerando instalador único..."
-$destZip = [IO.Compression.ZipFile]::Open($z, [IO.Compression.ZipArchiveMode]::Create)
-try {
-    $baseLen = (Resolve-Path $dist).Path.Length + 1
-    foreach ($f in Get-ChildItem -Recurse -File $dist) {
-        $rel = $f.FullName.Substring($baseLen).Replace('\', '/')
-        $lvl = if ($rel.EndsWith('.zip') -or $rel.EndsWith('.mrpack') -or $rel.EndsWith('.jpg') -or $rel.EndsWith('.png')) {
-            [IO.Compression.CompressionLevel]::NoCompression
-        } else {
-            [IO.Compression.CompressionLevel]::Optimal
+# Prefere Inno Setup 6 (muito menos falsos positivos em antivírus); usa instalador C# leve se ISCC não estiver instalado
+$iscc = @('C:\Program Files (x86)\Inno Setup 6\ISCC.exe', 'C:\Program Files\Inno Setup 6\ISCC.exe', "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe") |
+    Where-Object { Test-Path $_ } | Select-Object -First 1
+
+if ($iscc -and (Test-Path "$r\instalador.iss")) {
+    Write-Host "Gerando instalador oficial com Inno Setup 6..."
+    & $iscc /Q "$r\instalador.iss"
+    if ($LASTEXITCODE) { throw 'O Inno Setup falhou ao gerar o instalador.' }
+} else {
+    Write-Host "Inno Setup não encontrado localmente; gerando instalador WPF leve (com manifesto Win32)..."
+    $z = "$r\build\launcher.zip"
+    if (Test-Path $z) { Remove-Item $z }
+    $destZip = [IO.Compression.ZipFile]::Open($z, [IO.Compression.ZipArchiveMode]::Create)
+    try {
+        $baseLen = (Resolve-Path $dist).Path.Length + 1
+        foreach ($f in Get-ChildItem -Recurse -File $dist) {
+            $rel = $f.FullName.Substring($baseLen).Replace('\', '/')
+            $lvl = if ($rel.EndsWith('.zip') -or $rel.EndsWith('.mrpack') -or $rel.EndsWith('.jpg') -or $rel.EndsWith('.png')) {
+                [IO.Compression.CompressionLevel]::NoCompression
+            } else {
+                [IO.Compression.CompressionLevel]::Optimal
+            }
+            [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($destZip, $f.FullName, "CobbleCrashers/$rel", $lvl) | Out-Null
         }
-        [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($destZip, $f.FullName, "CobbleCrashers/$rel", $lvl) | Out-Null
+    } finally {
+        $destZip.Dispose()
     }
-} finally {
-    $destZip.Dispose()
+
+    & $csc /nologo /codepage:65001 /optimize /target:winexe /out:"$r\dist\Instalar Cobble Crashers.exe" /win32icon:"$r\build\icone.ico" `
+        /win32manifest:"$r\src\app.manifest" `
+        /resource:"$z,launcher.zip" /resource:"$r\src\Instalador.xaml,Instalador.xaml" /resource:"$r\src\Estilos.xaml,Estilos.xaml" `
+        /lib:"$wpf" /r:PresentationCore.dll /r:PresentationFramework.dll /r:WindowsBase.dll /r:System.Xaml.dll /r:System.Windows.Forms.dll `
+        /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Web.Extensions.dll /r:Microsoft.CSharp.dll `
+        "$r\src\Config.cs" "$r\src\Instalador.cs" "$r\src\Java.cs" "$r\src\Instalacao.cs" "$r\src\Visual.cs"
+    if ($LASTEXITCODE) { throw 'O instalador não compilou.' }
 }
 
-& $csc /nologo /codepage:65001 /optimize /target:winexe /out:"$r\dist\Instalar Cobble Crashers.exe" /win32icon:"$r\build\icone.ico" `
-    /resource:"$z,launcher.zip" /resource:"$r\src\Instalador.xaml,Instalador.xaml" /resource:"$r\src\Estilos.xaml,Estilos.xaml" `
-    /lib:"$wpf" /r:PresentationCore.dll /r:PresentationFramework.dll /r:WindowsBase.dll /r:System.Xaml.dll /r:System.Windows.Forms.dll `
-    /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Web.Extensions.dll /r:Microsoft.CSharp.dll `
-    "$r\src\Config.cs" "$r\src\Instalador.cs" "$r\src\Java.cs" "$r\src\Instalacao.cs" "$r\src\Visual.cs"
-if ($LASTEXITCODE) { throw 'O instalador não compilou.' }
-
-$exeMb = [math]::Round((Get-Item "$r\dist\Instalar Cobble Crashers.exe").Length / 1MB, 2)
-Write-Host "Pronto: $r\dist\Instalar Cobble Crashers.exe ($exeMb MB)"
+$exePath = "$r\dist\Instalar Cobble Crashers.exe"
+$exeMb = [math]::Round((Get-Item $exePath).Length / 1MB, 2)
+$sha = (Get-FileHash -Algorithm SHA256 $exePath).Hash.ToLowerInvariant()
+[IO.File]::WriteAllText("$r\dist\SHA256SUMS.txt", "$sha  Instalar Cobble Crashers.exe`n", (New-Object Text.UTF8Encoding $false))
+Write-Host "Pronto: $exePath ($exeMb MB | SHA-256: $sha)"
 Write-Host "Pasta portátil: $dist\Cobble Crashers.exe"

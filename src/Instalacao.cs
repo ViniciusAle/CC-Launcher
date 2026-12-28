@@ -92,12 +92,10 @@ namespace AstralLauncher
         public static void CriarAtalho(string pastaDoAtalho, string pasta)
         {
             Directory.CreateDirectory(pastaDoAtalho);
-            dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
-            dynamic a = shell.CreateShortcut(Path.Combine(pastaDoAtalho, Config.Nome + ".lnk"));
-            a.TargetPath = Path.Combine(pasta, Exe);
-            a.WorkingDirectory = pasta;
-            a.Description = "Abrir " + Config.Nome;
-            a.Save();
+            var exe = Path.Combine(pasta, Exe);
+            var url = "file:///" + exe.Replace('\\', '/');
+            var conteudo = "[InternetShortcut]\r\nURL=" + url + "\r\nIconFile=" + exe + "\r\nIconIndex=0\r\n";
+            File.WriteAllText(Path.Combine(pastaDoAtalho, Config.Nome + ".url"), conteudo, System.Text.Encoding.Default);
         }
 
         static string Desktop { get { return Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory); } }
@@ -124,7 +122,14 @@ namespace AstralLauncher
         {
             using (var k = Registry.CurrentUser.OpenSubKey(Chave))
                 if (k == null || !string.Equals(Convert.ToString(k.GetValue("InstallLocation")), pasta, StringComparison.OrdinalIgnoreCase)) return;
-            foreach (var d in new[] { Desktop, Iniciar }) File.Delete(Path.Combine(d, Config.Nome + ".lnk"));
+            foreach (var d in new[] { Desktop, Iniciar })
+            {
+                foreach (var ext in new[] { ".lnk", ".url" })
+                {
+                    var f = Path.Combine(d, Config.Nome + ext);
+                    if (File.Exists(f)) File.Delete(f);
+                }
+            }
             Registry.CurrentUser.DeleteSubKeyTree(Chave, false);
         }
 
