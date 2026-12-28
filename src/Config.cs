@@ -10,7 +10,7 @@ namespace AstralLauncher
         public const string Descricao = "Launcher oficial do servidor Cobble Crashers";
         public const string PastaInstalacao = "CobbleCrashers";
         public const string Exe = "Cobble Crashers.exe";
-        public const string Versao = "1.1.2";
+        public const string Versao = "1.1.3";
 
         /// <summary>Substitui referências a Freesm Launcher no título de janelas pelo nome CobbleCrashers.</summary>
         public static string NormalizarTituloJanela(string titulo)

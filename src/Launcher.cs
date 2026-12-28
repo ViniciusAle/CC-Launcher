@@ -46,6 +46,8 @@ namespace AstralLauncher
         static DateTime inicioLancamento = DateTime.MinValue;
         static bool ocupado, rodando, viuJogo, minimizou;
         static int semJogo, ramGb, ramMaxGb, ramSistemaGb;
+        static volatile int pidContas;
+        static int monitorandoContas;
 
         static T Achar<T>(string nome) where T : class { return (T)janela.FindName(nome); }
 
@@ -378,8 +380,8 @@ namespace AstralLauncher
         }
 
         static bool JogoAberto(bool comJanela) { return AcharPidsJogo(comJanela).Count > 0; }
-        static bool FreesmAberto { get { return Aberto(Config.ProcessoFreesm, p => true); } }
-        static bool FreesmEscondido { get { return Aberto(Config.ProcessoFreesm, p => p.MainWindowHandle == IntPtr.Zero); } }
+        static bool FreesmAberto { get { return Aberto(Config.ProcessoFreesm, p => p.Id != pidContas); } }
+        static bool FreesmEscondido { get { return Aberto(Config.ProcessoFreesm, p => p.Id != pidContas && p.MainWindowHandle == IntPtr.Zero); } }
 
         static void AtualizarEstadoJogo()
         {
@@ -506,6 +508,7 @@ namespace AstralLauncher
                     var args = "--launch \"" + Config.Instancia + "\"";
                     if (nick.Length > 0)
                         args += " --profile \"" + nick + "\"";
+                    pidContas = 0;
                     if (!Tentar(() => AbrirFreesm(args))) { DefinirControlesLivres(true); return; }
 
                     inicioLancamento = DateTime.UtcNow;
@@ -613,11 +616,24 @@ namespace AstralLauncher
         [DllImport("user32.dll")] static extern bool ScreenToClient(IntPtr hWnd, ref POINT lpPoint);
         [DllImport("user32.dll")] static extern bool PostMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
         [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hWnd);
+        [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+        [DllImport("user32.dll")] static extern bool IsWindow(IntPtr hWnd);
+        [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hWnd);
+        [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr hWnd, int nIndex);
+        [DllImport("user32.dll")] static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
+        [DllImport("user32.dll")] static extern bool SetLayeredWindowAttributes(IntPtr hwnd, uint crKey, byte bAlpha, uint dwFlags);
         [DllImport("user32.dll")] static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
         [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowTextLengthW(IntPtr hWnd);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowTextW(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool SetWindowTextW(IntPtr hWnd, string lpString);
+
+        const int GWL_EXSTYLE = -20;
+        const int WS_EX_LAYERED = 0x80000;
+        const uint LWA_ALPHA = 0x2;
+        const int SW_HIDE = 0;
+        const int SW_SHOW = 5;
+        const uint WM_CLOSE = 0x0010;
 
         static void RenomearJanelasFreesm()
         {
@@ -653,6 +669,7 @@ namespace AstralLauncher
             ScreenToClient(hwnd, ref pt);
             var lParam = (IntPtr)((pt.Y << 16) | (pt.X & 0xFFFF));
             PostMessage(hwnd, 0x0201, (IntPtr)1, lParam);
+            Thread.Sleep(25);
             PostMessage(hwnd, 0x0202, IntPtr.Zero, lParam);
         }
 
@@ -676,28 +693,47 @@ namespace AstralLauncher
             return 0;
         }
 
-        /// <summary>Abre o Freesm Launcher e navega automaticamente para a janela Configurações > Contas.</summary>
+        static void OcultarJanelaPrincipal(IntPtr hwnd, bool invisivel)
+        {
+            if (hwnd == IntPtr.Zero) return;
+            int ex = GetWindowLong(hwnd, GWL_EXSTYLE);
+            if ((ex & WS_EX_LAYERED) == 0) SetWindowLong(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED);
+            SetLayeredWindowAttributes(hwnd, 0, invisivel ? (byte)0 : (byte)255, LWA_ALPHA);
+        }
+
+        /// <summary>Abre somente a janela Configurações > Contas do CobbleCrashers, mantendo a janela principal oculta.</summary>
         static void AbrirContasFreesm()
         {
             int pidExistente = AcharPidFreesmNosso();
             int pidAlvo = pidExistente;
+            bool criouProcesso = false;
             if (pidAlvo == 0)
             {
                 var proc = AbrirFreesm("");
-                if (proc != null) pidAlvo = proc.Id;
+                if (proc != null)
+                {
+                    pidAlvo = proc.Id;
+                    pidContas = pidAlvo;
+                    criouProcesso = true;
+                }
+            }
+            else if (rodando || JogoAberto(false))
+            {
+                // Se o jogo já está rodando em modo headless, pede à instância única para abrir a UI
+                AbrirFreesm("");
             }
             if (pidAlvo == 0) return;
 
             var t = new Thread(() =>
             {
-                try { NavegarParaContas(pidAlvo); }
+                try { NavegarParaContas(pidAlvo, criouProcesso); }
                 catch (Exception) { }
             });
             t.IsBackground = true;
             t.Start();
         }
 
-        static void NavegarParaContas(int pid)
+        static void NavegarParaContas(int pid, bool criouProcesso)
         {
             var sw = Stopwatch.StartNew();
             AutomationElement mainWin = null;
@@ -708,7 +744,9 @@ namespace AstralLauncher
                 var wins = AutomationElement.RootElement.FindAll(TreeScope.Children, new PropertyCondition(AutomationElement.ProcessIdProperty, pid));
                 foreach (AutomationElement w in wins)
                 {
-                    var aid = w.Current.AutomationId;
+                    string aid;
+                    try { aid = w.Current.AutomationId; }
+                    catch (ElementNotAvailableException) { continue; }
                     if (aid == "Application.PageDialog") { dlg = w; break; }
                     if (aid == "Application.MainWindow") { mainWin = w; break; }
                     if (aid == "Application.SetupWizard")
@@ -717,32 +755,36 @@ namespace AstralLauncher
                         if (fin != null)
                         {
                             ClicarElemento(new IntPtr(w.Current.NativeWindowHandle), fin.Current.BoundingRectangle);
-                            Thread.Sleep(500);
+                            Thread.Sleep(400);
                         }
                     }
                 }
-                if (mainWin == null && dlg == null) Thread.Sleep(150);
+                if (mainWin == null && dlg == null) Thread.Sleep(60);
             }
+
+            IntPtr mainHwnd = mainWin != null ? new IntPtr(mainWin.Current.NativeWindowHandle) : IntPtr.Zero;
+            bool ocultarMain = mainHwnd != IntPtr.Zero;
 
             if (dlg == null && mainWin != null)
             {
-                // Verifica se o PageDialog já está aberto como janela filha da MainWindow
                 var filhas = mainWin.FindAll(TreeScope.Children, new PropertyCondition(AutomationElement.AutomationIdProperty, "Application.PageDialog"));
                 if (filhas.Count > 0) dlg = filhas[0];
             }
 
             if (dlg == null && mainWin != null)
             {
+                if (ocultarMain) OcultarJanelaPrincipal(mainHwnd, true);
                 var cfg = AcharPorNome(mainWin, "Configurações", "Settings");
                 if (cfg != null)
                 {
-                    ClicarElemento(new IntPtr(mainWin.Current.NativeWindowHandle), cfg.Current.BoundingRectangle);
-                    for (int i = 0; i < 35 && dlg == null; i++)
+                    ClicarElemento(mainHwnd, cfg.Current.BoundingRectangle);
+                    for (int i = 0; i < 45 && dlg == null; i++)
                     {
-                        Thread.Sleep(120);
+                        Thread.Sleep(80);
                         var all = AutomationElement.RootElement.FindAll(TreeScope.Children, new PropertyCondition(AutomationElement.ProcessIdProperty, pid));
                         foreach (AutomationElement w in all)
-                            if (w.Current.AutomationId == "Application.PageDialog") { dlg = w; break; }
+                            try { if (w.Current.AutomationId == "Application.PageDialog") { dlg = w; break; } }
+                            catch (ElementNotAvailableException) { }
                         if (dlg == null)
                         {
                             var filhas = mainWin.FindAll(TreeScope.Children, new PropertyCondition(AutomationElement.AutomationIdProperty, "Application.PageDialog"));
@@ -752,17 +794,49 @@ namespace AstralLauncher
                 }
             }
 
-            if (dlg == null) return;
-            RenomearJanelasFreesm();
-            var contas = AcharPorNome(dlg, "Contas", "Accounts");
-            if (contas != null)
+            if (dlg == null)
             {
-                object pat;
-                if (contas.TryGetCurrentPattern(SelectionItemPattern.Pattern, out pat))
-                    ((SelectionItemPattern)pat).Select();
+                if (ocultarMain)
+                {
+                    OcultarJanelaPrincipal(mainHwnd, false);
+                    ShowWindow(mainHwnd, SW_SHOW);
+                    SetForegroundWindow(mainHwnd);
+                }
+                if (pidContas == pid) pidContas = 0;
+                return;
             }
-            SetForegroundWindow(new IntPtr(dlg.Current.NativeWindowHandle));
+
+            if (ocultarMain) ShowWindow(mainHwnd, SW_HIDE);
+            IntPtr dlgHwnd = new IntPtr(dlg.Current.NativeWindowHandle);
             RenomearJanelasFreesm();
+
+            // Clica de fato no item "Contas" para o Qt trocar o painel direito para a aba de Contas
+            for (int tentativa = 0; tentativa < 4; tentativa++)
+            {
+                if (AcharPorNome(dlg, "Adicionar conta Microsoft", "Add Microsoft") != null) break;
+                var contas = AcharPorNome(dlg, "Contas", "Accounts");
+                if (contas != null) ClicarElemento(dlgHwnd, contas.Current.BoundingRectangle);
+                Thread.Sleep(200);
+            }
+
+            SetForegroundWindow(dlgHwnd);
+            RenomearJanelasFreesm();
+
+            // Aguarda o fechamento da janela de Contas e encerra a janela principal oculta de forma limpa
+            if (!ocultarMain || Interlocked.CompareExchange(ref monitorandoContas, 1, 0) != 0) return;
+            try
+            {
+                while (IsWindow(dlgHwnd) && IsWindowVisible(dlgHwnd))
+                    Thread.Sleep(200);
+
+                if (criouProcesso && !rodando && !JogoAberto(false) && IsWindow(mainHwnd))
+                    PostMessage(mainHwnd, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
+            }
+            finally
+            {
+                if (pidContas == pid) pidContas = 0;
+                Interlocked.Exchange(ref monitorandoContas, 0);
+            }
         }
 
         static Process AbrirFreesm(string args)
