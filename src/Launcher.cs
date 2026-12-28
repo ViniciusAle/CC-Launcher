@@ -243,9 +243,11 @@ namespace AstralLauncher
                     Achar<CheckBox>("Light").IsEnabled = true;
                     if (erro != null) { Mostrar(Explicar(erro), 0); return; }
 
+                    // Não passar --offline: no Freesm, --offline bloqueia o download das bibliotecas do Minecraft/NeoForge.
+                    // Com a conta do tipo "Offline" já garantida em accounts.json, --profile usa a conta offline E baixa as bibliotecas normalmente.
                     var args = "--launch \"" + Config.Instancia + "\"";
                     if (nick.Length > 0)
-                        args += " --profile \"" + nick + "\" --offline \"" + nick + "\"";
+                        args += " --profile \"" + nick + "\"";
                     if (!Tentar(() => AbrirFreesm(args))) return;
                     Acompanhar();
                 }));
