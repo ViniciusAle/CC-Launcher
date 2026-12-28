@@ -1,0 +1,166 @@
+/* Tema Cobble Crashers (Identidade Cósmica) para Freesm Launcher */
+QMainWindow, QDockWidget, QDialog, QWizard * {
+    background-color: #0E081F;
+    color: #F8F2E4;
+}
+
+QWidget {
+    border-radius: 5px;
+    selection-background-color: rgba(124, 77, 255, 190);
+    selection-color: #FFFFFF;
+}
+
+#mainToolBar {
+    background-color: rgba(11, 7, 24, 225);
+    border-bottom: 1px solid rgba(200, 155, 60, 95);
+    padding: 4px 6px;
+}
+
+#instanceToolBar {
+    background-color: rgba(14, 8, 31, 215);
+    border-left: 1px solid rgba(200, 155, 60, 85);
+    padding: 4px;
+}
+
+#statusBar, #newsToolBar {
+    background-color: rgba(10, 6, 23, 235);
+    border-top: 1px solid rgba(200, 155, 60, 75);
+}
+
+InstanceView {
+    background-color: rgba(10, 6, 23, 125);
+    border: none;
+    padding: 8px;
+}
+
+QToolButton {
+    background-color: transparent;
+    color: #F8F2E4;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 5px 8px;
+}
+
+QToolButton:hover {
+    background-color: rgba(84, 225, 255, 28);
+    border: 1px solid rgba(200, 155, 60, 140);
+}
+
+QToolButton:pressed, QToolButton:on {
+    background-color: rgba(216, 108, 255, 40);
+    border: 1px solid #54E1FF;
+}
+
+QPushButton {
+    background-color: #1F1342;
+    color: #F8F2E4;
+    border: 1px solid #C89B3C;
+    border-radius: 6px;
+    padding: 6px 16px;
+}
+
+QPushButton:hover {
+    background-color: #2D1B5E;
+    border-color: #54E1FF;
+}
+
+QPushButton:pressed {
+    background-color: #160D30;
+    border-color: #D86CFF;
+}
+
+QPushButton:disabled {
+    color: #82799E;
+    background-color: #140D29;
+    border-color: #463A66;
+}
+
+QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QTextEdit, QPlainTextEdit {
+    background-color: #120B26;
+    color: #F8F2E4;
+    border: 1px solid rgba(200, 155, 60, 120);
+    border-radius: 5px;
+    padding: 4px 8px;
+}
+
+QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QTextEdit:focus, QPlainTextEdit:focus {
+    border: 1px solid #54E1FF;
+    background-color: #170E30;
+}
+
+QMenu {
+    background-color: #120B26;
+    color: #F8F2E4;
+    border: 1px solid #C89B3C;
+    padding: 4px;
+}
+
+QMenu::item {
+    padding: 6px 16px;
+    border-radius: 4px;
+}
+
+QMenu::item:selected {
+    background-color: rgba(124, 77, 255, 95);
+    color: #F6DE9B;
+}
+
+QTabBar::tab {
+    background-color: #140C2B;
+    color: #C8BFE0;
+    border: 1px solid rgba(200, 155, 60, 70);
+    border-bottom: none;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+    padding: 7px 14px;
+    margin-right: 4px;
+}
+
+QTabBar::tab:selected {
+    background-color: #23164A;
+    color: #F6DE9B;
+    border-color: #C89B3C;
+}
+
+QGroupBox {
+    border: 1px solid rgba(200, 155, 60, 95);
+    border-radius: 6px;
+    margin-top: 18px;
+    padding-top: 8px;
+    background-color: rgba(20, 12, 43, 140);
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    subcontrol-position: top left;
+    left: 10px;
+    padding: 0 6px;
+    color: #F6DE9B;
+}
+
+QProgressBar {
+    background-color: #0A0617;
+    border: 1px solid rgba(200, 155, 60, 110);
+    border-radius: 4px;
+    text-align: center;
+    color: #F8F2E4;
+}
+
+QProgressBar::chunk {
+    border-radius: 3px;
+    background-color: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #54E1FF, stop:0.55 #9B6BFF, stop:1 #D86CFF);
+}
+
+QToolTip {
+    color: #F8F2E4;
+    background-color: #1C113D;
+    border: 1px solid #C89B3C;
+    padding: 4px 6px;
+    border-radius: 4px;
+}
+
+QListView::item:selected, QTreeView::item:selected {
+    background-color: rgba(124, 77, 255, 115);
+    border: 1px solid rgba(84, 225, 255, 150);
+    border-radius: 6px;
+}

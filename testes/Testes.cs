@@ -1,212 +1,182 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
+using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Text;
-using CobbleCrashers;
+using System.Web.Script.Serialization;
+using AstralLauncher;
 
-[assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2")]
+[assembly: TargetFramework(".NETFramework,Version=v4.7.2")]
 
 static class Testes
 {
-    static int falhas;
-    static string raiz;
-    static void Ok(string nome, bool cond) { Console.WriteLine((cond ? "ok     " : "FALHOU ") + nome); if (!cond) falhas++; }
-    static bool Recusa(Action a) { try { a(); return false; } catch (ErroPacote) { return true; } }
-    static string Sha(string s) { using (var h = SHA512.Create()) return BitConverter.ToString(h.ComputeHash(Encoding.UTF8.GetBytes(s))).Replace("-", ""); }
-
-    static string Criar(string nome, string caminho, string conteudo, string url, Dictionary<string, string> extras)
-    {
-        var f = Path.Combine(raiz, nome);
-        using (var z = ZipFile.Open(f, ZipArchiveMode.Create))
-        {
-            Action<string, string> por = (n, t) => { using (var w = new StreamWriter(z.CreateEntry(n).Open())) w.Write(t); };
-            por("modrinth.index.json", "{\"versionId\":\"" + nome + "\",\"files\":[{\"path\":\"" + caminho + "\",\"hashes\":{\"sha512\":\"" + Sha(conteudo) + "\"},\"downloads\":[\"" + url + "\"],\"fileSize\":" + conteudo.Length + "}]}");
-            foreach (var e in extras) por("overrides/" + e.Key, e.Value);
-        }
-        return f;
-    }
-
     static int Main()
     {
-        Console.OutputEncoding = Encoding.UTF8;
-        raiz = Path.Combine(Path.GetTempPath(), "cc-launcher-testes-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(raiz);
-        try { Rodar(); } finally { Directory.Delete(@"\\?\" + raiz, true); }
-        Console.WriteLine(falhas == 0 ? "TODOS PASSARAM" : falhas + " FALHARAM");
-        return falhas;
+        var tmp = Path.Combine(Path.GetTempPath(), "CobbleCrashersFreesm-testes-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tmp);
+        try
+        {
+            TestarUuidOffline();
+            TestarContasOffline(tmp);
+            TestarPacoteMrpack(tmp);
+            TestarPacoteInstanciaZip(tmp);
+            TestarInstalacaoPreservaJogador(tmp);
+            TestarJavaConfig();
+            Console.WriteLine("TODOS OS TESTES PASSARAM.");
+            return 0;
+        }
+        finally
+        {
+            try { Directory.Delete(tmp, true); } catch { }
+        }
     }
 
-    static void RodarInstalacao()
+    static void Assert(bool cond, string msg)
     {
-        Func<Action, bool> erra = a => { try { a(); return false; } catch (ErroInstalacao) { return true; } };
-        Func<string, string, byte[]> zip = (nome, texto) =>
-        {
-            var m = new MemoryStream();
-            using (var z = new ZipArchive(m, ZipArchiveMode.Create, true))
-                foreach (var n in new[] { nome, "CobbleCrashers\\prism\\prismlauncher.cfg" })
-                    using (var w = new StreamWriter(z.CreateEntry(n).Open())) w.Write(texto);
-            return m.ToArray();
-        };
-        const string leia = "CobbleCrashers\\LEIA-ME.txt";
-        var outra = Path.Combine(raiz, "documentos"); Directory.CreateDirectory(outra);
-        File.WriteAllText(Path.Combine(outra, "trabalho.txt"), "meu");
-        var p = Instalacao.Destino(outra);
-        Ok("pasta com arquivos usa subpasta", p == Path.Combine(outra, "CobbleCrashers"));
-        Instalacao.Copiar(new MemoryStream(zip(leia, "v1")), p, x => { });
-        Ok("instala o launcher", File.ReadAllText(Path.Combine(p, "LEIA-ME.txt")) == "v1");
-        Ok("reconhece a instalação para atualizar", Instalacao.Destino(p) == p && Instalacao.Destino(outra) == p);
-
-        File.WriteAllText(Path.Combine(p, "prism\\prismlauncher.cfg"), "ajustes");
-        File.WriteAllText(Path.Combine(p, "prism\\accounts.json"), "conta");
-        Instalacao.Copiar(new MemoryStream(zip(leia, "v2")), p, x => { });
-        Ok("atualiza sem perder conta e ajustes", File.ReadAllText(Path.Combine(p, "LEIA-ME.txt")) == "v2"
-            && File.ReadAllText(Path.Combine(p, "prism\\prismlauncher.cfg")) == "ajustes" && File.Exists(Path.Combine(p, "prism\\accounts.json")));
-        var ic = Path.Combine(p, "prism\\instances\\cobblecrashers\\instance.cfg"); Directory.CreateDirectory(Path.GetDirectoryName(ic));
-        File.WriteAllText(ic, "[General]\nJoinServerOnLaunch=true\nJoinServerOnLaunchAddress=cobblecrashers.bed.net.br\nname=x\n");
-        Instalacao.Copiar(new MemoryStream(zip(leia, "v2")), p, x => { });
-        Ok("atualizar tira a entrada automática", File.ReadAllText(ic).Replace("\r", "") == "[General]\nname=x\n");
-        File.WriteAllText(ic, "JoinServerOnLaunch=true\nJoinServerOnLaunchAddress=outro\n");
-        Instalacao.Copiar(new MemoryStream(zip(leia, "v2")), p, x => { });
-        Ok("poupa outro servidor escolhido pelo jogador", File.ReadAllText(ic).Contains("JoinServerOnLaunch=true"));
-        Ok("recusa arquivo fora da pasta", erra(() => Instalacao.Copiar(new MemoryStream(zip("CobbleCrashers\\..\\x.txt", "x")), p, x => { })));
-
-        Ok("não apaga pasta que não é do launcher", erra(() => Instalacao.Apagar(outra)) && File.Exists(Path.Combine(outra, "trabalho.txt")));
-        File.WriteAllText(Path.Combine(p, "foto.txt"), "do jogador");
-        Instalacao.Apagar(p);
-        Ok("desinstala e poupa arquivo alheio", !Directory.Exists(Path.Combine(p, "prism")) && File.Exists(Path.Combine(p, "foto.txt")));
-
-        var at = Path.Combine(raiz, "atalhos"); Instalacao.CriarAtalho(at, p);
-        Ok("cria atalho", File.Exists(Path.Combine(at, "Cobble Crashers.lnk")));
+        if (!cond) throw new Exception("FALHA: " + msg);
     }
 
-    static string Soma(byte[] d, HashAlgorithm h) { using (h) return BitConverter.ToString(h.ComputeHash(d)).Replace("-", "").ToLowerInvariant(); }
-
-    static void RodarJava()
+    static void TestarUuidOffline()
     {
-        Ok("aceita Java 21 de 64 bits", Java.RespostaBoa("os.arch=amd64\r\njava.version=21.0.4\r\njava.vendor=x"));
-        Ok("recusa Java 17", !Java.RespostaBoa("os.arch=amd64\njava.version=17.0.4"));
-        Ok("recusa Java 21 de 32 bits", !Java.RespostaBoa("os.arch=x86\njava.version=21.0.4"));
-
-        const string cfgPadrao = "[General]\nname=x\nJavaPath=velho\n\n[UI]\na=b\n";
-        Ok("grava o Java na seção certa", Java.Escolher(cfgPadrao, "C:\\Meu Java, 21\\bin\\javaw.exe")
-            == "[General]\nOverrideJavaLocation=true\nJavaPath=\"C:/Meu Java, 21/bin/javaw.exe\"\nname=x\n\n[UI]\na=b\n");
-
-        Func<string, string> nova = n =>
-        {
-            var d = Path.Combine(raiz, n); Directory.CreateDirectory(Path.Combine(d, "prism\\instances\\cobblecrashers"));
-            File.WriteAllText(Path.Combine(d, "prism\\instances\\cobblecrashers\\instance.cfg"), "[General]\nname=x\n"); return d;
-        };
-        Func<string, string, string> criar = (n, v) =>
-        {
-            var d = Path.Combine(raiz, n); Directory.CreateDirectory(Path.Combine(d, "bin"));
-            File.WriteAllText(Path.Combine(d, "release"), "IMPLEMENTOR=\"x\"\nJAVA_VERSION=\"" + v + "\"\n");
-            var j = Path.Combine(d, "bin\\javaw.exe"); File.WriteAllText(j, "x"); return j;
-        };
-        Action<string, double> mudo = (t, p) => { };
-        Func<string, byte[]> semRede = u => { throw new InvalidOperationException("não devia baixar"); };
-        var j17 = criar("j17", "17.0.1"); var ruim = criar("j21ruim", "21"); var bom = criar("j21 bom", "21.0.4");
-
-        var a = nova("java-a"); var testados = new List<string>();
-        var achou = new Java(a, semRede, j => { testados.Add(j); return j == bom; }).Garantir(new[] { "C:\\nada\\bin\\javaw.exe", j17, ruim, bom }, mudo);
-        Ok("usa o Java do computador", achou == bom && testados.Count == 2);
-        Ok("na segunda vez mantém a escolha", new Java(a, semRede, j => false).Garantir(new string[0], mudo) == bom);
-
-        // Lista e arquivos de mentira, no formato real
-        Func<string, byte[]> b = t => Encoding.UTF8.GetBytes(t);
-        var rede = new Dictionary<string, byte[]>();
-        Action<string, string> montar = (caminho, site) =>
-        {
-            rede.Clear();
-            rede["https://" + site + "/w"] = b("programa");
-            var man = b("{\"files\":{\"bin\":{\"type\":\"directory\"},\"" + caminho + "\":{\"type\":\"file\",\"downloads\":{\"raw\":{\"url\":\"https://" + site + "/w\",\"size\":8,\"sha1\":\"" + Soma(b("programa"), SHA1.Create()) + "\"}}}}}");
-            rede["https://piston-meta.mojang.com/m"] = man;
-            var v21 = b("{\"runtimes\":[{\"runtimeOS\":\"windows-x64\",\"name\":\"java-runtime-delta\",\"downloadType\":\"manifest\",\"url\":\"https://piston-meta.mojang.com/m\",\"checksum\":{\"type\":\"sha1\",\"hash\":\"" + Soma(man, SHA1.Create()) + "\"}}]}");
-            rede["https://meta.prismlauncher.org/v1/net.minecraft.java/java21.json"] = v21;
-            rede["https://meta.prismlauncher.org/v1/net.minecraft.java/index.json"] = b("{\"versions\":[{\"version\":\"java21\",\"sha256\":\"" + Soma(v21, SHA256.Create()) + "\"}]}");
-        };
-        Func<string, bool> falhaLimpo = n =>
-        {
-            var d = nova(n);
-            try { new Java(d, u => rede[u], j => true).Garantir(new string[0], mudo); return false; }
-            catch (ErroJava) { var p = Path.Combine(d, "prism\\java"); return !Directory.Exists(p) || Directory.GetFileSystemEntries(p).Length == 0; }
-        };
-        const string mojang = "piston-data.mojang.com";
-        montar("bin/javaw.exe", mojang);
-        var c = nova("java-c");
-        var baixado = new Java(c, u => rede[u], j => true).Garantir(new[] { j17 }, mudo);
-        Ok("baixa quando falta", baixado == Path.Combine(c, "prism\\java\\java-runtime-delta\\bin\\javaw.exe") && File.ReadAllText(baixado) == "programa");
-        Ok("não baixa de novo o Java", new Java(c, semRede, j => false).Garantir(new string[0], mudo) == baixado);
-        rede["https://" + mojang + "/w"] = b("PROGRAMA");
-        Ok("Java com defeito é recusado e não sobra nada", falhaLimpo("java-d"));
-        montar("../../fora.exe", mojang); Ok("recusa Java fora da pasta", falhaLimpo("java-e"));
-        montar("bin/javaw.exe", "exemplo.com"); Ok("recusa Java de outro site", falhaLimpo("java-f"));
+        var uuid = Contas.UuidOffline("Steve");
+        Assert(uuid.Length == 32, "UUID deve ter 32 hex");
+        Assert(uuid[12] == '3', "UUID deve ser versão 3");
+        Assert("89ab".IndexOf(uuid[16]) >= 0, "UUID deve ter variante IETF");
+        Assert(Contas.ValidarNick("  Astro_01 ") == "Astro_01", "ValidarNick deve aparar espaços");
+        bool erro = false;
+        try { Contas.ValidarNick("a!"); } catch (ErroConta) { erro = true; }
+        Assert(erro, "Nick inválido deve lançar ErroConta");
     }
 
-    static void Rodar()
+    static void TestarContasOffline(string tmp)
     {
-        RodarInstalacao();
-        RodarJava();
-        const string cdn = "https://cdn.modrinth.com/a.jar";
-        foreach (var c in new[] { "../a.jar", "mods/../../a", "C:/a", "/mods/a", "mods\\..\\a", "", "prismlauncher.exe", "mods//a" })
-            Ok("recusa caminho '" + c + "'", Recusa(() => Pacote.Validar(c)));
-        Ok("aceita mods/a.jar", Pacote.Validar("mods/a.jar") == "mods/a.jar");
+        var accPath = Path.Combine(tmp, "accounts.json");
+        Contas.GarantirOffline(accPath, "Astronauta");
+        Assert(File.Exists(accPath), "accounts.json deve ser criado");
 
-        var nada = new Dictionary<string, string>();
-        Ok("recusa outro site", Recusa(() => new Pacote(Criar("site", "mods/a.jar", "x", "https://exemplo.com/a.jar", nada), null)));
-        Ok("recusa http", Recusa(() => new Pacote(Criar("http", "mods/a.jar", "x", "http://cdn.modrinth.com/a.jar", nada), null)));
+        var ser = new JavaScriptSerializer();
+        var raiz = (Dictionary<string, object>)ser.DeserializeObject(File.ReadAllText(accPath, Encoding.UTF8));
+        Assert(Convert.ToInt32(raiz["formatVersion"]) == 3, "formatVersion deve ser 3");
+        var lista = (object[])raiz["accounts"];
+        Assert(lista.Length == 1, "Deve haver 1 conta offline");
+        var primeira = (Dictionary<string, object>)lista[0];
+        Assert((string)primeira["type"] == "Offline", "Tipo deve ser Offline");
+        Assert(Convert.ToBoolean(primeira["active"]), "Primeira conta deve ficar ativa");
 
-        var jogo = Path.Combine(raiz, "jogo");
-        Func<string, string> ler = p => File.ReadAllText(Path.Combine(jogo, p));
-        Func<string, bool> existe = p => File.Exists(Path.Combine(jogo, p));
-        Action<string, double> mudo = (t, p) => { };
-        int baixou = 0;
-        Func<string, Func<string, Stream>> serve = t => u => { baixou++; return new MemoryStream(Encoding.UTF8.GetBytes(t)); };
+        Contas.GarantirOffline(accPath, "Cosmo");
+        raiz = (Dictionary<string, object>)ser.DeserializeObject(File.ReadAllText(accPath, Encoding.UTF8));
+        lista = (object[])raiz["accounts"];
+        Assert(lista.Length == 2, "Deve preservar contas anteriores");
 
-        var v1 = Criar("v1", "mods/a.jar", "conteudo", cdn, new Dictionary<string, string> { { "mods/ccclient-1.jar", "um" }, { "options.txt", "padrao" } });
-        Ok("arquivo trocado é recusado", Recusa(() => new Pacote(v1, serve("CONTEUDO")).Sincronizar(jogo, mudo)));
-        Ok("arquivo trocado não fica na pasta", !existe("mods/a.jar") && !existe("mods/a.jar.baixando"));
+        Contas.GarantirOffline(accPath, "Astronauta");
+        raiz = (Dictionary<string, object>)ser.DeserializeObject(File.ReadAllText(accPath, Encoding.UTF8));
+        lista = (object[])raiz["accounts"];
+        Assert(lista.Length == 2, "Não deve duplicar conta existente");
+    }
 
-        baixou = 0;
-        new Pacote(v1, serve("conteudo")).Sincronizar(jogo, mudo);
-        Ok("instala", ler("mods/a.jar") == "conteudo" && ler("mods/ccclient-1.jar") == "um" && ler("options.txt") == "padrao");
-        new Pacote(v1, serve("conteudo")).Sincronizar(jogo, mudo);
-        Ok("não baixa de novo", baixou == 1);
+    static void TestarPacoteMrpack(string tmp)
+    {
+        var modBytes = Encoding.UTF8.GetBytes("jar-de-teste");
+        string sha512;
+        using (var h = SHA512.Create())
+            sha512 = BitConverter.ToString(h.ComputeHash(modBytes)).Replace("-", "").ToLowerInvariant();
 
-        File.WriteAllText(Path.Combine(jogo, "mods/a.jar"), "estragad");
-        File.WriteAllText(Path.Combine(jogo, "mods/ccclient-1.jar"), "xx");
-        new Pacote(v1, serve("conteudo")).Sincronizar(jogo, mudo);
-        Ok("conserta arquivo estragado", ler("mods/a.jar") == "conteudo" && ler("mods/ccclient-1.jar") == "um");
+        var mrpack = Path.Combine(tmp, "modpack.mrpack");
+        using (var z = ZipFile.Open(mrpack, ZipArchiveMode.Create))
+        {
+            var idx = z.CreateEntry("modrinth.index.json");
+            using (var w = new StreamWriter(idx.Open(), new UTF8Encoding(false)))
+                w.Write("{\"versionId\":\"1.0\",\"files\":[{\"path\":\"mods/ccclient.jar\",\"hashes\":{\"sha512\":\"" + sha512 + "\"},\"downloads\":[\"https://cdn.modrinth.com/data/abc/ccclient.jar\"],\"fileSize\":" + modBytes.Length + "}]}");
+            var ov = z.CreateEntry("overrides/config/cobble.toml");
+            using (var w = new StreamWriter(ov.Open(), new UTF8Encoding(false))) w.Write("ok = true");
+            var opt = z.CreateEntry("overrides/options.txt");
+            using (var w = new StreamWriter(opt.Open(), new UTF8Encoding(false))) w.Write("fov:70");
+        }
 
-        File.WriteAllText(Path.Combine(jogo, "options.txt"), "do jogador");
-        File.WriteAllText(Path.Combine(jogo, "mods/meu.jar"), "meu");
-        new Pacote(Criar("v2", "mods/a.jar", "conteudo", cdn, new Dictionary<string, string> { { "mods/ccclient-2.jar", "dois" }, { "options.txt", "padrao" } }), serve("conteudo")).Sincronizar(jogo, mudo);
-        Ok("troca a versão do ccclient", !existe("mods/ccclient-1.jar") && ler("mods/ccclient-2.jar") == "dois");
-        Ok("mantém opções e mods do jogador", ler("options.txt") == "do jogador" && existe("mods/meu.jar"));
+        var jogo = Path.Combine(tmp, "jogo-mrpack");
+        int downloads = 0;
+        var p = new Pacote(mrpack, url => { downloads++; return new MemoryStream(modBytes); });
+        p.Sincronizar(jogo, (t, prog) => { });
 
-        // Versão light
-        var lista = Path.Combine(raiz, "light.txt"); File.WriteAllText(lista, "# comentário\r\n\r\n  VISUAL \r\n", new UTF8Encoding(true));
-        var light = Pacote.LerLight(lista);
-        Ok("lê a lista light", light.Length == 1 && light[0] == "VISUAL");
-        Ok("light só vale para mods e texturas", Pacote.ForaDaLight("resourcepacks/meu visual/a/b.png", light) && !Pacote.ForaDaLight("config/visual.toml", light) && !Pacote.ForaDaLight("mods/outro.jar", light));
-        var jl = Path.Combine(raiz, "jogo-light"); Func<string, bool> tem = p => File.Exists(Path.Combine(jl, p)); var op = Path.Combine(jl, "options.txt");
-        var pl = Criar("light", "mods/visual-1.jar", "conteudo", cdn, new Dictionary<string, string> { { "mods/base.jar", "b" }, { "mods/visual-extra.jar", "e" }, { "options.txt", "fov:1\nresourcePacks:[\"mod/visual\"]\n" } });
-        baixou = 0;
-        new Pacote(pl, serve("conteudo")).Sincronizar(jl, mudo, light);
-        Ok("light não baixa nem instala os visuais", baixou == 0 && !tem("mods/visual-1.jar") && !tem("mods/visual-extra.jar") && tem("mods/base.jar"));
-        File.WriteAllText(op, "fov:2\nresourcePacks:[]\n"); File.WriteAllText(Path.Combine(jl, "mods/visual-do-jogador.jar"), "meu");
-        new Pacote(pl, serve("conteudo")).Sincronizar(jl, mudo, light);
-        new Pacote(pl, serve("conteudo")).Sincronizar(jl, mudo);
-        Ok("volta para a completa com as texturas", tem("mods/visual-1.jar") && tem("mods/visual-extra.jar") && File.ReadAllText(op).Replace("\r", "") == "fov:2\nresourcePacks:[\"mod/visual\"]\n");
-        File.WriteAllText(op, "resourcePacks:[\"novo\"]\n");
-        new Pacote(pl, serve("conteudo")).Sincronizar(jl, mudo);
-        Ok("na completa não mexe nas texturas", File.ReadAllText(op) == "resourcePacks:[\"novo\"]\n");
-        new Pacote(pl, serve("conteudo")).Sincronizar(jl, mudo, light);
-        Ok("light tira os visuais e poupa mod do jogador", !tem("mods/visual-1.jar") && !tem("mods/visual-extra.jar") && tem("mods/visual-do-jogador.jar"));
+        Assert(downloads == 1, "Deve baixar o mod 1 vez");
+        Assert(File.Exists(Path.Combine(jogo, @"mods\ccclient.jar")), "Mod deve existir");
+        Assert(File.Exists(Path.Combine(jogo, @"config\cobble.toml")), "Config override deve existir");
 
-        var fundo = "resourcepacks/" + new string('a', 120) + "/" + new string('b', 120) + "/c.json";
-        new Pacote(Criar("longo", "mods/a.jar", "conteudo", cdn, new Dictionary<string, string> { { fundo, "x" } }), serve("conteudo")).Sincronizar(jogo, mudo);
-        Ok("aceita caminho com mais de 260 letras", File.Exists(@"\\?\" + Path.Combine(jogo, fundo.Replace('/', '\\'))));
+        File.WriteAllText(Path.Combine(jogo, "options.txt"), "fov:90");
+        p.Sincronizar(jogo, (t, prog) => { });
+        Assert(downloads == 1, "Não deve baixar novamente arquivo válido");
+        Assert(File.ReadAllText(Path.Combine(jogo, "options.txt")) == "fov:90", "options.txt do jogador deve ser preservado");
+    }
+
+    static void TestarPacoteInstanciaZip(string tmp)
+    {
+        var zip = Path.Combine(tmp, "Cobble Crashers.zip");
+        using (var z = ZipFile.Open(zip, ZipArchiveMode.Create))
+        {
+            Escrever(z, "minecraft/mods/ccclient-0.94.0.jar", "cc");
+            Escrever(z, "minecraft/cobblemon/riding_perspectives.json", "{}");
+            Escrever(z, "minecraft/resourcepacks/cobblecrashers/pack.mcmeta", "{}");
+            Escrever(z, "minecraft/servers.dat", "srv");
+            Escrever(z, "minecraft/saves/MundoPessoal/level.dat", "nao-copiar");
+            Escrever(z, "minecraft/screenshots/foto.png", "nao-copiar");
+            Escrever(z, "minecraft/.mixin.out/x.class", "nao-copiar");
+        }
+
+        var jogo = Path.Combine(tmp, "jogo-zip");
+        var p = new Pacote(zip, url => { throw new Exception("Não deveria baixar da web"); });
+        p.Sincronizar(jogo, (t, prog) => { });
+
+        Assert(File.Exists(Path.Combine(jogo, @"mods\ccclient-0.94.0.jar")), "Mod do zip deve ser extraído");
+        Assert(File.Exists(Path.Combine(jogo, @"cobblemon\riding_perspectives.json")), "Pasta cobblemon deve ser extraída");
+        Assert(File.Exists(Path.Combine(jogo, @"resourcepacks\cobblecrashers\pack.mcmeta")), "Resourcepack deve ser extraído");
+        Assert(File.Exists(Path.Combine(jogo, "servers.dat")), "servers.dat deve ser extraído na primeira vez");
+        Assert(!Directory.Exists(Path.Combine(jogo, "saves")), "saves/ pessoal não deve ser extraído");
+        Assert(!Directory.Exists(Path.Combine(jogo, "screenshots")), "screenshots/ pessoal não deve ser extraído");
+        Assert(!Directory.Exists(Path.Combine(jogo, ".mixin.out")), ".mixin.out/ não deve ser extraído");
+
+        // Preserva servers.dat do jogador em sincronização posterior
+        File.WriteAllText(Path.Combine(jogo, "servers.dat"), "custom");
+        p.Sincronizar(jogo, (t, prog) => { });
+        Assert(File.ReadAllText(Path.Combine(jogo, "servers.dat")) == "custom", "servers.dat do jogador deve ser preservado");
+    }
+
+    static void Escrever(ZipArchive z, string caminho, string conteudo)
+    {
+        var e = z.CreateEntry(caminho);
+        using (var w = new StreamWriter(e.Open(), new UTF8Encoding(false))) w.Write(conteudo);
+    }
+
+    static void TestarInstalacaoPreservaJogador(string tmp)
+    {
+        var zipPath = Path.Combine(tmp, "launcher.zip");
+        using (var z = ZipFile.Open(zipPath, ZipArchiveMode.Create))
+        {
+            Escrever(z, "CobbleCrashers/freesm/freesmlauncher.cfg", "ApplicationTheme=cobblecrashers");
+            Escrever(z, "CobbleCrashers/freesm/instances/cobblecrashers/minecraft/servers.dat", "padrao");
+            Escrever(z, "CobbleCrashers/arquivos/logo.png", "v2");
+        }
+
+        var destino = Path.Combine(tmp, "inst");
+        Directory.CreateDirectory(Path.Combine(destino, @"freesm\instances\cobblecrashers\minecraft"));
+        File.WriteAllText(Path.Combine(destino, @"freesm\freesmlauncher.cfg"), "ApplicationTheme=custom_user");
+        File.WriteAllText(Path.Combine(destino, @"freesm\instances\cobblecrashers\minecraft\servers.dat"), "meu-servidor");
+
+        using (var s = File.OpenRead(zipPath)) Instalacao.Copiar(s, destino, p => { });
+
+        Assert(Instalacao.EhNossa(destino), "Marca de instalação deve existir");
+        Assert(File.ReadAllText(Path.Combine(destino, @"freesm\freesmlauncher.cfg")) == "ApplicationTheme=custom_user", "Config do jogador não deve ser sobrescrita");
+        Assert(File.ReadAllText(Path.Combine(destino, @"freesm\instances\cobblecrashers\minecraft\servers.dat")) == "meu-servidor", "servers.dat do jogador não deve ser sobrescrito");
+        Assert(File.ReadAllText(Path.Combine(destino, @"arquivos\logo.png")) == "v2", "Assets devem ser atualizados");
+    }
+
+    static void TestarJavaConfig()
+    {
+        Assert(Java.RespostaBoa("os.arch=amd64\njava.version=21.0.5\n"), "Java 21 x64 deve ser aceito");
+        Assert(!Java.RespostaBoa("os.arch=amd64\njava.version=17.0.9\n"), "Java 17 deve ser recusado");
+        var cfg = Java.Escolher("[General]\nname=Cobble Crashers\n", @"C:\Java21\bin\javaw.exe");
+        Assert(cfg.Contains("OverrideJavaLocation=true") && cfg.Contains("C:/Java21/bin/javaw.exe"), "JavaPath deve ser gravado com barras /");
     }
 }

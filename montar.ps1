@@ -1,61 +1,71 @@
 ﻿<#
-Monta em dist\ a pasta pronta do launcher e o "Instalar Cobble Crashers.exe", que é o arquivo para os jogadores.
-  -Pacote  o .mrpack com os mods (padrão: o mais novo em pacotes\)
-  -Base    pasta do Prism Launcher 12 (padrão: base\prism e, se não existir, o Prism instalado neste computador)
+Monta em dist\ a pasta portátil do Cobble Crashers (base Freesm Launcher) e o instalador "Instalar Cobble Crashers.exe".
+  -Pacote          Opcional: caminho do .zip (instância Prism/Freesm) ou .mrpack (padrão: o mais novo em pacotes\).
+  -Base            Pasta do Freesm Launcher para Windows (padrão: base\freesm ou FreesmLauncher instalado no computador).
+  -SomentePreview  Compila apenas a interface sem exigir o binário do Freesm nem empacotar o instalador.
 #>
-param([string]$Pacote, [string]$Base)
+param(
+    [string]$Pacote,
+    [string]$Base,
+    [switch]$SomentePreview
+)
 $ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
 $r = $PSScriptRoot
 $dist = "$r\dist\CobbleCrashers"
 $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 $wpf = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\WPF"
 
-if (-not $Pacote) { $Pacote = Get-ChildItem "$r\pacotes\*.mrpack" | Sort-Object LastWriteTime | Select-Object -Last 1 -ExpandProperty FullName }
-if (-not $Pacote -or -not (Test-Path $Pacote)) { throw 'Falta o pacote de mods (.mrpack) em pacotes\. Veja o README.' }
-if (-not $Base) { $Base = "$r\base\prism"; if (-not (Test-Path $Base)) { $Base = "$env:LOCALAPPDATA\Programs\PrismLauncher" } }
-if (-not (Test-Path "$Base\prismlauncher.exe")) { throw "Não achei o Prism Launcher em $Base" }
+if (-not $Pacote -and (Test-Path "$r\pacotes")) {
+    $Pacote = Get-ChildItem "$r\pacotes\*" -Include '*.mrpack', '*.zip' -ErrorAction SilentlyContinue |
+        Sort-Object LastWriteTime | Select-Object -Last 1 -ExpandProperty FullName
+}
 
-# Versão light: confere a lista antes de montar, para um erro de digitação não chegar aos jogadores.
-Add-Type -AssemblyName System.IO.Compression.FileSystem
-$zip = [IO.Compression.ZipFile]::OpenRead($Pacote)
-try {
-    $leitor = New-Object IO.StreamReader ($zip.GetEntry('modrinth.index.json').Open()), ([Text.Encoding]::UTF8)
-    $doPacote = @(($leitor.ReadToEnd() | ConvertFrom-Json).files.path) + @($zip.Entries.FullName | Where-Object { $_ -like 'overrides/*' } | ForEach-Object { $_.Substring(10) })
-} finally { $zip.Dispose() }
-$nomes = $doPacote | Where-Object { $_ -match '^(mods|resourcepacks)/[^/]+' } | ForEach-Object { $_.Split('/')[1] } | Sort-Object -Unique
-$precisa = 'ccclient', 'cobblemon', 'mega_showdown', 'accessories', 'architectury', 'geckolib', 'kotlinforforge', 'owo-lib'
-$fora = @(foreach ($l in [IO.File]::ReadAllLines("$r\light.txt")) {
-    $l = $l.Trim(); if (-not $l -or $l.StartsWith('#')) { continue }
-    $achou = @($nomes | Where-Object { $_.IndexOf($l, [StringComparison]::OrdinalIgnoreCase) -ge 0 })
-    if (-not $achou) { throw "light.txt: nenhum arquivo do pacote tem '$l' no nome." }
-    foreach ($a in $achou) { if ($a -like '*.jar' -and ($precisa | Where-Object { $a.StartsWith($_, [StringComparison]::OrdinalIgnoreCase) })) { throw "light.txt: '$l' desligaria $a, e o jogo precisa dele." } }
-    $achou
-}) | Sort-Object -Unique
-Write-Host "Desligados na versão light: $($fora -join ', ')"
+if (-not $SomentePreview) {
+    if (-not $Base) {
+        $Base = "$r\base\freesm"
+        if (-not (Test-Path "$Base\freesmlauncher.exe")) { $Base = "$env:LOCALAPPDATA\Programs\FreesmLauncher" }
+    }
+    if (-not (Test-Path "$Base\freesmlauncher.exe")) {
+        throw "Não encontrei o Freesm Launcher em '$Base'. Extraia o Freesm Launcher portátil para 'base\freesm' (ou passe -Base)."
+    }
+}
 
-# A montagem nunca apaga uma pasta em que alguém já entrou com a conta.
-if (Test-Path "$dist\prism\accounts.json") { throw "$dist já foi usada e tem uma conta dentro. Mova ou apague essa pasta antes de montar de novo." }
+# Nunca apaga uma pasta de saída que já tenha contas salvas dentro
+if (Test-Path "$dist\freesm\accounts.json") {
+    throw "$dist já possui accounts.json. Mova ou apague essa pasta antes de montar novamente."
+}
 if (Test-Path $dist) { Remove-Item -Recurse -Force $dist }
-New-Item -ItemType Directory -Force "$dist\arquivos\fontes", "$dist\prism\instances\cobblecrashers", "$dist\prism\icons", "$dist\prism\translations", "$r\build" | Out-Null
+New-Item -ItemType Directory -Force "$dist\arquivos", "$dist\freesm\instances\cobblecrashers", "$dist\freesm\icons", "$dist\freesm\translations", "$r\build" | Out-Null
 
-# Arte: fundo em JPG e ícone do programa
+# Arte: fundo em JPG otimizado e ícone .ico multi-resolução
 Add-Type -AssemblyName System.Drawing
+Add-Type -AssemblyName System.IO.Compression
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+
 $jpg = [Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq 'image/jpeg'
 $q = New-Object Drawing.Imaging.EncoderParameters 1
-$q.Param[0] = New-Object Drawing.Imaging.EncoderParameter ([Drawing.Imaging.Encoder]::Quality), 88L
-$img = [Drawing.Image]::FromFile("$r\arte\fundo-original.png")
-$img.Save("$dist\arquivos\fundo.jpg", $jpg, $q); $img.Dispose()
+$q.Param[0] = New-Object Drawing.Imaging.EncoderParameter ([Drawing.Imaging.Encoder]::Quality), 90L
+$img = [Drawing.Image]::FromFile("$r\arte\fundo-original.jpg")
+$img.Save("$dist\arquivos\fundo.jpg", $jpg, $q)
+$img.Dispose()
 
-$logo = [Drawing.Image]::FromFile("$r\arte\logo-64.png")
+$logo = [Drawing.Image]::FromFile("$r\arte\logo.png")
 $png = @(foreach ($t in 256, 64, 48, 32, 16) {
     $b = New-Object Drawing.Bitmap $t, $t
     $g = [Drawing.Graphics]::FromImage($b)
-    $g.InterpolationMode = $(if ($t -ge 64) { 'NearestNeighbor' } else { 'HighQualityBicubic' }); $g.PixelOffsetMode = 'Half'
-    $g.DrawImage($logo, 0, 0, $t, $t); $g.Dispose()
-    $m = New-Object IO.MemoryStream; $b.Save($m, [Drawing.Imaging.ImageFormat]::Png); $b.Dispose()
+    $g.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+    $g.SmoothingMode = [Drawing.Drawing2D.SmoothingMode]::AntiAlias
+    $g.PixelOffsetMode = [Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+    $g.DrawImage($logo, 0, 0, $t, $t)
+    $g.Dispose()
+    $m = New-Object IO.MemoryStream
+    $b.Save($m, [Drawing.Imaging.ImageFormat]::Png)
+    $b.Dispose()
     [pscustomobject]@{ T = $t; D = $m.ToArray() }
 })
 $logo.Dispose()
+
 $w = New-Object IO.BinaryWriter ([IO.File]::Create("$r\build\icone.ico"))
 $w.Write([uint16]0); $w.Write([uint16]1); $w.Write([uint16]$png.Count); $pos = 6 + 16 * $png.Count
 foreach ($p in $png) {
@@ -65,38 +75,110 @@ foreach ($p in $png) {
 foreach ($p in $png) { $w.Write([byte[]]$p.D) }
 $w.Close()
 
-# Programa
+# Compila o launcher WPF
 & $csc /nologo /codepage:65001 /optimize /target:winexe /out:"$dist\Cobble Crashers.exe" /win32icon:"$r\build\icone.ico" `
-    /resource:"$r\src\Janela.xaml,Janela.xaml" /resource:"$r\src\Estilos.xaml,Estilos.xaml" /lib:"$wpf" /r:PresentationCore.dll /r:PresentationFramework.dll /r:WindowsBase.dll /r:System.Xaml.dll `
+    /resource:"$r\src\Janela.xaml,Janela.xaml" /resource:"$r\src\Estilos.xaml,Estilos.xaml" /lib:"$wpf" `
+    /r:PresentationCore.dll /r:PresentationFramework.dll /r:WindowsBase.dll /r:System.Xaml.dll `
     /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Web.Extensions.dll /r:Microsoft.CSharp.dll `
-    "$r\src\Launcher.cs" "$r\src\Pacote.cs" "$r\src\Instalacao.cs" "$r\src\Visual.cs"
-if ($LASTEXITCODE) { throw 'O programa não compilou.' }
+    "$r\src\Config.cs" "$r\src\Launcher.cs" "$r\src\Contas.cs" "$r\src\Pacote.cs" "$r\src\Instalacao.cs" "$r\src\Visual.cs"
+if ($LASTEXITCODE) { throw 'O Cobble Crashers Launcher não compilou.' }
 
-Copy-Item "$r\arte\logo-64.png" "$dist\arquivos\"
-Copy-Item "$r\arte\fontes\*" "$dist\arquivos\fontes\"
-Copy-Item $Pacote "$dist\arquivos\pacote.mrpack"
-Copy-Item "$r\light.txt" "$dist\arquivos\"
+Copy-Item "$r\arte\logo.png" "$dist\arquivos\"
 Copy-Item "$r\LEIA-ME.txt" $dist
 
-# Prism: só o programa. Contas, instâncias e ajustes deste computador ficam de fora.
-$programa = '*.dll', 'prismlauncher*.exe', 'qt.conf', 'qtlogging.ini', 'iconengines', 'imageformats', 'jars', 'platforms', 'styles', 'tls', 'vc_redist'
-foreach ($p in $programa) { Copy-Item -Recurse "$Base\$p" "$dist\prism\" -ErrorAction SilentlyContinue }
-Set-Content -Encoding ascii "$dist\prism\portable.txt" ''
-Copy-Item -Recurse "$r\prism\themes", "$r\prism\catpacks", "$r\prism\prismlauncher.cfg" "$dist\prism\"
-Copy-Item "$dist\arquivos\fundo.jpg" "$dist\prism\catpacks\cobblecrashers\"
-Copy-Item "$r\arte\logo-64.png" "$dist\prism\icons\cobblecrashers.png"
-Copy-Item "$r\prism\instancia\*" "$dist\prism\instances\cobblecrashers\"
-$pt = "$env:APPDATA\PrismLauncher\translations"
-if (Test-Path "$pt\mmc_pt_BR.qm") { Copy-Item "$pt\mmc_pt_BR.qm", "$pt\index_v2.json" "$dist\prism\translations\" }
+# Freesm portátil: copia apenas binários/DLLs, tema e instância única
+if (-not $SomentePreview) {
+    $programa = '*.dll', 'freesmlauncher*.exe', 'qt.conf', 'qtlogging.ini', 'iconengines', 'imageformats', 'jars', 'platforms', 'styles', 'tls', 'vc_redist'
+    foreach ($p in $programa) { Copy-Item -Recurse "$Base\$p" "$dist\freesm\" -ErrorAction SilentlyContinue }
+    $pt = "$env:APPDATA\FreesmLauncher\translations"
+    if (Test-Path "$pt\mmc_pt_BR.qm") { Copy-Item "$pt\mmc_pt_BR.qm", "$pt\index_v2.json" "$dist\freesm\translations\" -ErrorAction SilentlyContinue }
+}
+Set-Content -Encoding ascii "$dist\freesm\portable.txt" ''
+Copy-Item -Recurse "$r\freesm\themes", "$r\freesm\catpacks", "$r\freesm\freesmlauncher.cfg" "$dist\freesm\"
+Copy-Item "$dist\arquivos\fundo.jpg" "$dist\freesm\catpacks\cobblecrashers\"
+Copy-Item "$r\arte\logo.png" "$dist\freesm\icons\cobblecrashers.png"
+Copy-Item "$r\freesm\instancia\*" "$dist\freesm\instances\cobblecrashers\"
 
-# Instalador: um arquivo só, com a pasta inteira dentro
+# Modpack único (.mrpack ou .zip de instância Prism/Freesm filtrado sem saves/screenshots/xaero)
+if ($Pacote -and (Test-Path $Pacote)) {
+    if ($Pacote.EndsWith('.mrpack', [StringComparison]::OrdinalIgnoreCase)) {
+        Copy-Item $Pacote "$dist\arquivos\pacote.mrpack"
+        Write-Host "Modpack .mrpack incluído: $Pacote"
+    } else {
+        Write-Host "Filtrando modpack .zip (removendo saves, screenshots, cache e caminhos pessoais): $Pacote"
+        $permitidos = 'mods/', 'resourcepacks/', 'config/', 'shaderpacks/', 'datapacks/', 'kubejs/', 'cobblemon/', 'showdown/'
+        $doJogador = 'options.txt', 'servers.dat', 'icon.png'
+        $inZip = [IO.Compression.ZipFile]::OpenRead($Pacote)
+        $outZipPath = "$dist\arquivos\pacote.zip"
+        $outZip = [IO.Compression.ZipFile]::Open($outZipPath, [IO.Compression.ZipArchiveMode]::Create)
+        $incluidos = 0; $ignorados = 0
+        try {
+            $mmc = $inZip.GetEntry('mmc-pack.json')
+            if ($mmc) {
+                $mmcOut = "$dist\freesm\instances\cobblecrashers\mmc-pack.json"
+                [IO.Compression.ZipFileExtensions]::ExtractToFile($mmc, $mmcOut, $true)
+            }
+            foreach ($e in $inZip.Entries) {
+                if ($e.FullName.EndsWith('/')) { continue }
+                $norm = $e.FullName.Replace('\', '/')
+                if (-not $norm.StartsWith('minecraft/', [StringComparison]::OrdinalIgnoreCase)) { $ignorados++; continue }
+                $rel = $norm.Substring(10)
+                $ok = $doJogador -contains $rel
+                if (-not $ok) {
+                    foreach ($pref in $permitidos) {
+                        if ($rel.StartsWith($pref, [StringComparison]::OrdinalIgnoreCase)) { $ok = $true; break }
+                    }
+                }
+                if (-not $ok) { $ignorados++; continue }
+                $destEntry = $outZip.CreateEntry("minecraft/$rel", [IO.Compression.CompressionLevel]::Fastest)
+                $sIn = $e.Open()
+                $sOut = $destEntry.Open()
+                try { $sIn.CopyTo($sOut) } finally { $sOut.Dispose(); $sIn.Dispose() }
+                $incluidos++
+            }
+        } finally {
+            $outZip.Dispose()
+            $inZip.Dispose()
+        }
+        $mb = [math]::Round((Get-Item $outZipPath).Length / 1MB, 2)
+        Write-Host "Modpack .zip empacotado: $incluidos arquivos incluídos, $ignorados pessoais/cache ignorados ($mb MB)."
+    }
+} else {
+    Write-Host "Aviso: nenhum .mrpack ou .zip encontrado em pacotes\."
+}
+
+if ($SomentePreview) {
+    Write-Host "Preview compilado com sucesso em: $dist\Cobble Crashers.exe"
+    exit 0
+}
+
+# Empacota o instalador de arquivo único (armazena arquivos já comprimidos sem recompressão lenta)
 $z = "$r\build\launcher.zip"
 if (Test-Path $z) { Remove-Item $z }
-Compress-Archive $dist $z
+Write-Host "Gerando pacote do instalador..."
+$destZip = [IO.Compression.ZipFile]::Open($z, [IO.Compression.ZipArchiveMode]::Create)
+try {
+    $baseLen = (Resolve-Path $dist).Path.Length + 1
+    foreach ($f in Get-ChildItem -Recurse -File $dist) {
+        $rel = $f.FullName.Substring($baseLen).Replace('\', '/')
+        $lvl = if ($rel.EndsWith('.zip') -or $rel.EndsWith('.mrpack') -or $rel.EndsWith('.jpg') -or $rel.EndsWith('.png')) {
+            [IO.Compression.CompressionLevel]::NoCompression
+        } else {
+            [IO.Compression.CompressionLevel]::Optimal
+        }
+        [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($destZip, $f.FullName, "CobbleCrashers/$rel", $lvl) | Out-Null
+    }
+} finally {
+    $destZip.Dispose()
+}
+
 & $csc /nologo /codepage:65001 /optimize /target:winexe /out:"$r\dist\Instalar Cobble Crashers.exe" /win32icon:"$r\build\icone.ico" `
     /resource:"$z,launcher.zip" /resource:"$r\src\Instalador.xaml,Instalador.xaml" /resource:"$r\src\Estilos.xaml,Estilos.xaml" `
     /lib:"$wpf" /r:PresentationCore.dll /r:PresentationFramework.dll /r:WindowsBase.dll /r:System.Xaml.dll /r:System.Windows.Forms.dll `
     /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Web.Extensions.dll /r:Microsoft.CSharp.dll `
-    "$r\src\Instalador.cs" "$r\src\Java.cs" "$r\src\Instalacao.cs" "$r\src\Visual.cs"
+    "$r\src\Config.cs" "$r\src\Instalador.cs" "$r\src\Java.cs" "$r\src\Instalacao.cs" "$r\src\Visual.cs"
 if ($LASTEXITCODE) { throw 'O instalador não compilou.' }
-Write-Host "Pronto: $r\dist\Instalar Cobble Crashers.exe"
+
+$exeMb = [math]::Round((Get-Item "$r\dist\Instalar Cobble Crashers.exe").Length / 1MB, 2)
+Write-Host "Pronto: $r\dist\Instalar Cobble Crashers.exe ($exeMb MB)"
+Write-Host "Pasta portátil: $dist\Cobble Crashers.exe"

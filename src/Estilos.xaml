@@ -1,34 +1,141 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Style x:Key="Texto" TargetType="TextBlock"><Setter Property="Foreground" Value="#FFF6DC"/><Setter Property="FontSize" Value="20"/></Style>
-    <Style x:Key="Jogar" TargetType="Button">
-      <Setter Property="Foreground" Value="#2A1840"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FontSize" Value="44"/>
-      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-        <Border x:Name="b" CornerRadius="6" BorderBrush="#6B4715" BorderThickness="2">
-          <Border.Background><LinearGradientBrush EndPoint="0,1"><GradientStop Color="#F6D98A"/><GradientStop Color="#D19C3A" Offset="1"/></LinearGradientBrush></Border.Background>
-          <Border x:Name="f" Margin="4" CornerRadius="3" BorderBrush="#8A5E1C" BorderThickness="1"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-        </Border>
-        <ControlTemplate.Triggers>
-          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#FFF6DC"/><Setter TargetName="f" Property="Background" Value="#40FFFFFF"/></Trigger>
-          <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#FFF6DC"/></Trigger>
-          <Trigger Property="IsPressed" Value="True"><Setter TargetName="f" Property="Background" Value="#30000000"/></Trigger>
-          <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.55"/></Trigger>
-        </ControlTemplate.Triggers>
-      </ControlTemplate></Setter.Value></Setter>
-    </Style>
-    <Style x:Key="Leve" TargetType="Button">
-      <Setter Property="Foreground" Value="#FFF6DC"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FontSize" Value="20"/>
-      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-        <Border x:Name="b" CornerRadius="5" Background="#99120A1F" BorderBrush="#B8862C" BorderThickness="1" Padding="14,6"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-        <ControlTemplate.Triggers>
-          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#CC3E2670"/></Trigger>
-          <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#FFF6DC"/></Trigger>
-          <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger>
-        </ControlTemplate.Triggers>
-      </ControlTemplate></Setter.Value></Setter>
-    </Style>
-    <Style x:Key="Marcar" TargetType="CheckBox">
-      <Setter Property="Foreground" Value="#FFF6DC"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FontSize" Value="20"/>
-      <Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="VerticalAlignment" Value="Center"/>
-      <Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger></Style.Triggers>
-    </Style>
+  <!-- Identidade Astral: Espaço profundo (#0B0718), Ouro arcano (#F6DE9B / #C89B3C), Fenda Ciano (#54E1FF) e Magenta (#D86CFF) -->
+
+  <Style x:Key="Texto" TargetType="TextBlock">
+    <Setter Property="Foreground" Value="#F8F2E4"/>
+    <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI"/>
+    <Setter Property="FontSize" Value="15"/>
+  </Style>
+
+  <Style x:Key="Rotulo" TargetType="TextBlock">
+    <Setter Property="Foreground" Value="#C8BFE0"/>
+    <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI"/>
+    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+  </Style>
+
+  <Style x:Key="Campo" TargetType="TextBox">
+    <Setter Property="Foreground" Value="#F8F2E4"/>
+    <Setter Property="CaretBrush" Value="#54E1FF"/>
+    <Setter Property="SelectionBrush" Value="#7C4DFF"/>
+    <Setter Property="Background" Value="#CC120B26"/>
+    <Setter Property="BorderBrush" Value="#99C89B3C"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI"/>
+    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="Padding" Value="10,0"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="TextBox">
+          <Border x:Name="b" CornerRadius="6" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="b" Property="BorderBrush" Value="#E2B75B"/>
+              <Setter TargetName="b" Property="Background" Value="#E01A1038"/>
+            </Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+              <Setter TargetName="b" Property="BorderBrush" Value="#54E1FF"/>
+              <Setter TargetName="b" Property="Background" Value="#EC191036"/>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter Property="Opacity" Value="0.5"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style x:Key="Jogar" TargetType="Button">
+    <Setter Property="Foreground" Value="#140B29"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="FontFamily" Value="Palatino Linotype, Cambria, Georgia"/>
+    <Setter Property="FontWeight" Value="Bold"/>
+    <Setter Property="FontSize" Value="30"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="b" CornerRadius="8" BorderBrush="#F6DE9B" BorderThickness="1.5">
+            <Border.Background>
+              <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#FCE9B3" Offset="0"/>
+                <GradientStop Color="#E2B75B" Offset="0.52"/>
+                <GradientStop Color="#B88329" Offset="1"/>
+              </LinearGradientBrush>
+            </Border.Background>
+            <Border.Effect>
+              <DropShadowEffect Color="#54E1FF" BlurRadius="18" ShadowDepth="0" Opacity="0.42"/>
+            </Border.Effect>
+            <Border x:Name="f" Margin="4" CornerRadius="5" BorderBrush="#7A5616" BorderThickness="1">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="b" Property="BorderBrush" Value="#54E1FF"/>
+              <Setter TargetName="f" Property="Background" Value="#38FFFFFF"/>
+            </Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+              <Setter TargetName="b" Property="BorderBrush" Value="#54E1FF"/>
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+              <Setter TargetName="f" Property="Background" Value="#28000000"/>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter Property="Opacity" Value="0.52"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style x:Key="Leve" TargetType="Button">
+    <Setter Property="Foreground" Value="#F8F2E4"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI"/>
+    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="b" CornerRadius="6" Background="#B8120B26" BorderBrush="#99C89B3C" BorderThickness="1" Padding="14,8">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="b" Property="Background" Value="#E024164A"/>
+              <Setter TargetName="b" Property="BorderBrush" Value="#54E1FF"/>
+            </Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+              <Setter TargetName="b" Property="BorderBrush" Value="#54E1FF"/>
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+              <Setter TargetName="b" Property="Background" Value="#F0160D30"/>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter Property="Opacity" Value="0.48"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style x:Key="Marcar" TargetType="CheckBox">
+    <Setter Property="Foreground" Value="#F8F2E4"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI"/>
+    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+    <Style.Triggers>
+      <Trigger Property="IsEnabled" Value="False">
+        <Setter Property="Opacity" Value="0.5"/>
+      </Trigger>
+    </Style.Triggers>
+  </Style>
 </ResourceDictionary>

@@ -9,12 +9,12 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 
-[assembly: AssemblyTitle("Instalador do Cobble Crashers")]
-[assembly: AssemblyProduct("Cobble Crashers Launcher")]
-[assembly: AssemblyVersion("0.4.0.0")]
+[assembly: AssemblyTitle("Instalador do " + AstralLauncher.Config.Nome)]
+[assembly: AssemblyProduct(AstralLauncher.Config.Nome)]
+[assembly: AssemblyVersion(AstralLauncher.Config.Versao + ".0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.7.2")]
 
-namespace CobbleCrashers
+namespace AstralLauncher
 {
     static class Instalador
     {
@@ -27,7 +27,6 @@ namespace CobbleCrashers
         [STAThread]
         static int Main(string[] args)
         {
-            // Teste sem janela: --silencioso PASTA (sem atalhos, registro nem Visual C++; o Java entra).
             if (args.Length == 2 && args[0] == "--silencioso")
             {
                 try
@@ -39,7 +38,8 @@ namespace CobbleCrashers
                 }
                 catch (Exception e) { Console.Error.WriteLine(e.Message); return 1; }
             }
-            var arte = Path.Combine(Path.GetTempPath(), "CobbleCrashers-arte-" + Guid.NewGuid().ToString("N"));
+
+            var arte = Path.Combine(Path.GetTempPath(), "AstralLauncher-arte-" + Guid.NewGuid().ToString("N"));
             try
             {
                 SoltarArte(arte);
@@ -49,7 +49,6 @@ namespace CobbleCrashers
             }
             finally
             {
-                // As fontes podem continuar presas até o programa fechar; sobra pouca coisa na pasta temporária.
                 try { Directory.Delete(arte, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
             }
             return 0;
@@ -57,14 +56,14 @@ namespace CobbleCrashers
 
         static void SoltarArte(string arte)
         {
-            Directory.CreateDirectory(Path.Combine(arte, "fontes"));
+            Directory.CreateDirectory(arte);
             using (var s = Conteudo())
             using (var z = new ZipArchive(s))
                 foreach (var e in z.Entries)
                 {
                     var n = e.FullName.Replace('/', '\\');
-                    if (n.EndsWith(@"arquivos\fundo.jpg") || n.EndsWith(@"arquivos\logo-64.png")) e.ExtractToFile(Path.Combine(arte, e.Name.Split('\\').Last()));
-                    else if (n.Contains(@"arquivos\fontes\") && n.EndsWith(".ttf")) e.ExtractToFile(Path.Combine(arte, "fontes", n.Split('\\').Last()));
+                    if (n.EndsWith(@"arquivos\fundo.jpg") || n.EndsWith(@"arquivos\logo.png"))
+                        e.ExtractToFile(Path.Combine(arte, n.Split('\\').Last()), true);
                 }
         }
 
@@ -75,7 +74,7 @@ namespace CobbleCrashers
             janela.Closing += (s, e) => { if (ocupado) e.Cancel = true; };
             Achar<Button>("Mudar").Click += (s, e) =>
             {
-                using (var d = new System.Windows.Forms.FolderBrowserDialog { Description = "Onde instalar o Cobble Crashers?", SelectedPath = pasta })
+                using (var d = new System.Windows.Forms.FolderBrowserDialog { Description = "Onde instalar o " + Config.Nome + "?", SelectedPath = pasta })
                     if (d.ShowDialog() == System.Windows.Forms.DialogResult.OK) Escolher(d.SelectedPath);
             };
             Achar<Button>("Acao").Click += (s, e) => { if (pronto) Jogar(); else Instalar(); };
@@ -89,8 +88,8 @@ namespace CobbleCrashers
                 Achar<TextBlock>("Pasta").Text = pasta;
                 Achar<TextBlock>("Pasta").ToolTip = pasta;
                 bool atualiza = Instalacao.EhNossa(pasta);
-                Achar<Button>("Acao").Content = atualiza ? "Atualizar" : "Instalar";
-                Mostrar(atualiza ? "Já está instalado aqui. O login e as opções serão mantidos." : "Pronto para instalar.", 0);
+                Achar<Button>("Acao").Content = atualiza ? "ATUALIZAR" : "INSTALAR";
+                Mostrar(atualiza ? "Já está instalado aqui. Contas e opções serão mantidas." : "Pronto para instalar.", 0);
             }
             catch (Exception e) { Mostrar(Explicar(e), 0); }
         }
@@ -110,11 +109,10 @@ namespace CobbleCrashers
                             int agora = (int)(p * 100);
                             if (agora == ultimo) return;
                             ultimo = agora;
-                            NaJanela(() => Mostrar("Copiando os arquivos… " + agora + "%", p));
+                            NaJanela(() => Mostrar("Copiando arquivos… " + agora + "%", p));
                         });
-                    NaJanela(() => Mostrar("Conferindo o Visual C++ da Microsoft. O Windows pode pedir permissão.", 1));
+                    NaJanela(() => Mostrar("Conferindo o Visual C++ da Microsoft…", 1));
                     vc = Instalacao.GarantirVisualC(pasta);
-                    // Sem internet a instalação continua: o Prism baixa o Java no primeiro Jogar.
                     try
                     {
                         string antes = null;
@@ -129,19 +127,20 @@ namespace CobbleCrashers
                     Instalacao.Registrar(pasta, Assembly.GetExecutingAssembly().GetName().Version.ToString(3), atalho);
                 }
                 catch (Exception e) { erro = e; }
+
                 NaJanela(() =>
                 {
                     Ocupar(false);
                     if (erro != null) { Mostrar(Explicar(erro), 0); return; }
                     pronto = true;
                     Achar<StackPanel>("Opcoes").Visibility = Visibility.Collapsed;
-                    Achar<Button>("Acao").Content = "Abrir";
-                    Mostrar(vc ? java ? "Tudo pronto! Para jogar, entre com a conta Microsoft que tem o Minecraft."
-                                    : "Instalado, mas o Java não baixou agora. Ele será baixado quando você clicar em Jogar."
-                               : "Instalado, mas faltou o Visual C++ da Microsoft. Se o login não abrir, rode o instalador de novo e aceite a permissão.", 1);
+                    Achar<Button>("Acao").Content = "ABRIR";
+                    Mostrar(vc ? java ? "Tudo pronto! Clique em ABRIR para jogar."
+                                    : "Instalado! O Java será baixado pelo Freesm no primeiro Jogar."
+                               : "Instalado, mas faltou o Visual C++ da Microsoft.", 1);
                 });
             });
-            t.SetApartmentState(ApartmentState.STA); // exigido para criar os atalhos
+            t.SetApartmentState(ApartmentState.STA);
             t.IsBackground = true;
             t.Start();
         }
@@ -174,8 +173,8 @@ namespace CobbleCrashers
         static string Explicar(Exception e)
         {
             if (e is ErroInstalacao) return e.Message;
-            if (e is UnauthorizedAccessException) return "O Windows não deixou gravar nessa pasta. Escolha outra, como Documentos.";
-            if (e is IOException) return "Não deu para copiar. Feche o jogo e confira o espaço no disco. (" + e.Message + ")";
+            if (e is UnauthorizedAccessException) return "O Windows não deixou gravar nessa pasta. Escolha outra pasta.";
+            if (e is IOException) return "Não foi possível copiar os arquivos. Feche o jogo e confira o espaço em disco. (" + e.Message + ")";
             return "Algo deu errado: " + e.Message;
         }
     }

@@ -1,5 +1,0 @@
-QToolTip { color: #FFF6DC; background-color: #3E2670; border: 1px solid #B8862C; }
-QToolBar { background-color: #150B26; border: none; }
-QPushButton { background-color: #3B1F5C; color: #FFF6DC; border: 1px solid #B8862C; border-radius: 4px; padding: 5px 14px; }
-QPushButton:hover { background-color: #5A2FB8; }
-QPushButton:disabled { color: #8A7E97; border-color: #55436B; }

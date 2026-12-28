@@ -1,0 +1,31 @@
+{
+  "name": "Cobble Crashers",
+  "widgets": "Fusion",
+  "qssFilePath": "themeStyle.css",
+  "colors": {
+    "Window": "#0E081F",
+    "WindowText": "#F8F2E4",
+    "Base": "#0A0617",
+    "AlternateBase": "#150D2E",
+    "ToolTipBase": "#1C113D",
+    "ToolTipText": "#F8F2E4",
+    "Text": "#F8F2E4",
+    "Button": "#1F1342",
+    "ButtonText": "#F8F2E4",
+    "BrightText": "#F6DE9B",
+    "Link": "#54E1FF",
+    "Highlight": "#7C4DFF",
+    "HighlightedText": "#FFFFFF",
+    "fadeColor": "#0E081F",
+    "fadeAmount": 0.5
+  },
+  "logColors": {
+    "Message": "#F8F2E4",
+    "Launcher": "#D86CFF",
+    "Debug": "#54E1FF",
+    "Warning": "#F6DE9B",
+    "Error": "#FF6B8B",
+    "Fatal": "#FFFFFF",
+    "FatalHighlight": "#6B122E"
+  }
+}

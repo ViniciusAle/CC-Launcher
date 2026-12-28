@@ -1,19 +1,13 @@
-﻿COBBLE CRASHERS - COMO JOGAR
+COBBLE CRASHERS - COMO JOGAR
 
-1. Abra "Cobble Crashers" pelo atalho e clique em Jogar.
-2. Na primeira vez, entre com a conta Microsoft que tem o Minecraft e espere os downloads.
-3. No jogo, ajuste as configurações se quiser e entre em Multijogador > Cobble Crashers.
+1. Abra "Cobble Crashers".
+2. Para jogar offline: digite seu nick em "Nick offline" e clique em JOGAR.
+   Para jogar com conta Microsoft ou Ely.by: deixe o nick vazio, clique em "Contas e opções" para entrar no Freesm Launcher e depois clique em JOGAR.
+3. Na primeira vez, o modpack Cobble Crashers e o Java 21 serão preparados automaticamente.
+4. No jogo, entre em Multijogador > Cobble Crashers.
 
-Computador fraco? Marque "Versão light" antes de clicar em Jogar: ela desliga os mods que são só visuais.
-Para voltar à completa, desmarque e clique em Jogar de novo.
-
-Atualizar: rode o instalador novo por cima. O login e as opções continuam.
 Desinstalar: Configurações do Windows > Aplicativos > Cobble Crashers.
+NÃO ENVIE ESTA PASTA PARA OUTRA PESSOA DEPOIS DE FAZER LOGIN: suas contas ficam salvas em freesm\accounts.json.
 
-O Prism não abriu ou falta uma DLL? Rode prism\vc_redist\vc_redist.x64.exe, da Microsoft, e tente de novo.
-
-NÃO MANDE ESTA PASTA PARA OUTRA PESSOA DEPOIS DE ENTRAR: o seu login fica guardado nela.
-
-NÃO É UM PRODUTO OFICIAL DO MINECRAFT. NÃO APROVADO PELA MOJANG OU MICROSOFT, NEM ASSOCIADO A ELAS.
-O login e o jogo usam o Prism Launcher 12, sem alterações, projeto independente que não apoia este launcher.
-Licença GPL-3.0. Código: https://github.com/PrismLauncher/PrismLauncher/tree/12.0.0
+NÃO É UM PRODUTO OFICIAL DO MINECRAFT. NÃO APROVADO PELA MOJANG OU MICROSOFT.
+Baseado no Freesm Launcher (GPL-3.0): https://github.com/FreesmTeam/FreesmLauncher
