@@ -117,7 +117,7 @@ namespace AstralLauncher
                 Directory.CreateDirectory(Arquivos);
                 if (sim) File.WriteAllText(EscolhaLight, "Apague este arquivo para voltar à versão completa.");
                 else if (File.Exists(EscolhaLight)) File.Delete(EscolhaLight);
-                Mostrar(sim ? "Versão Light ativada: o mod Punchy será desativado para deixar o jogo mais leve."
+                Mostrar(sim ? "Versão Leve ativada: o mod Punchy será desativado para deixar o jogo mais leve."
                             : "Versão completa ativada: todos os mods do Cobble Crashers serão carregados.", 0);
             });
             light.Checked += trocarLight;

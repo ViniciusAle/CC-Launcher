@@ -2,8 +2,8 @@ COBBLE CRASHERS - COMO JOGAR
 
 1. Abra "Cobble Crashers" pelo atalho da Área de Trabalho ou Menu Iniciar.
 2. Para jogar offline: digite seu nick em "Nick offline" e clique em JOGAR.
-   Para jogar com conta Microsoft ou Ely.by: deixe o nick vazio, clique em "Contas e opções" para entrar e depois clique em JOGAR.
-3. Computador mais fraco? Marque "Versão Light" antes de clicar em JOGAR para desativar o mod Punchy (animações). Para voltar ao normal, desmarque e clique em JOGAR novamente.
+   Para jogar com conta Microsoft ou Ely.by: deixe o nick vazio, clique em "Contas e configurações" para entrar e depois clique em JOGAR.
+3. Computador mais fraco? Marque "Versão Leve" antes de clicar em JOGAR para desativar o mod Punchy (animações). Para voltar ao normal, desmarque e clique em JOGAR novamente.
 4. No jogo, entre em Multijogador > Cobble Crashers.
 
 Desinstalar: Configurações do Windows > Aplicativos > Cobble Crashers.

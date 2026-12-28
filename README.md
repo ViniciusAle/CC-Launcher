@@ -5,7 +5,7 @@ Launcher simples para Windows do servidor **Cobble Crashers** com identidade vis
 ## Recursos principais
 
 - **Instalador 1-clique para leigos (`Instalar Cobble Crashers.exe`)**: instala sem precisar de administrador, cria os atalhos, **verifica automaticamente se o Java 21 já existe na máquina e, se não existir, baixa e instala automaticamente**.
-- **Tela única minimalista (WPF)**: visual do modpack, seletor direto de **Memória RAM** (em GB, com limite seguro automático), opção **Versão Light** (desativa o mod **Punchy** listado em `light.txt`), campo opcional de **Nick offline** (ou conta Microsoft/Ely.by em **Contas**) e botão inteligente **JOGAR / ENCERRAR** (detecta se o jogo está aberto e permite forçar o fechamento caso trave).
+- **Tela única minimalista (WPF)**: visual do modpack, seletor direto de **Memória RAM** (em GB, com limite seguro automático), opção **Versão Leve** (desativa o mod **Punchy** listado em `light.txt`), campo opcional de **Nick offline** (ou conta Microsoft/Ely.by em **Contas e configurações**) e botão inteligente **JOGAR / ENCERRAR** (detecta se o jogo está aberto e permite forçar o fechamento caso trave).
 - **Modpack único integrado**: aceita `.mrpack` (como `Cobble Crashers BETA.mrpack`) ou `.zip` de instância Prism/Freesm em `pacotes/`, filtrando arquivos pessoais/cache (`saves/`, `screenshots/`, `.mixin.out/`, `debug/`) e validando downloads do Modrinth por SHA-512.
 - **Tema nativo combinando no Freesm**: `freesm/themes/cobblecrashers/` e `freesm/catpacks/cobblecrashers/` mantêm a mesma identidade visual dentro do Freesm Launcher.
 

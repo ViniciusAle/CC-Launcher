@@ -97,7 +97,7 @@
               </Border>
             </StackPanel>
 
-            <CheckBox x:Name="Light" Grid.Column="2" Style="{StaticResource Marcar}" Content="Versão Light" VerticalAlignment="Bottom" Margin="0,0,8,0" ToolTip="Para PCs mais fracos: desativa o mod Punchy (animações) deixando o jogo mais leve."/>
+            <CheckBox x:Name="Light" Grid.Column="2" Style="{StaticResource Marcar}" Content="Versão Leve" VerticalAlignment="Bottom" Margin="0,0,8,0" ToolTip="Para PCs mais fracos: desativa o mod Punchy (animações) deixando o jogo mais leve."/>
             <Button x:Name="Contas" Grid.Column="3" Style="{StaticResource Leve}" Content="Contas e configurações" Height="38" VerticalAlignment="Bottom" Margin="0,0,8,0" ToolTip="Abre as contas (Microsoft / Ely.by) e configurações do Freesm Launcher."/>
             <Button x:Name="Pasta" Grid.Column="4" Style="{StaticResource Leve}" Content="Pasta" Height="38" VerticalAlignment="Bottom" ToolTip="Abre a pasta do modpack Cobble Crashers."/>
           </Grid>
