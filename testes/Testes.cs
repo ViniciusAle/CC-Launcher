@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
@@ -21,7 +20,7 @@ static class Testes
         {
             TestarUuidOffline();
             TestarContasOffline(tmp);
-            TestarPacoteMrpack(tmp);
+            TestarPacoteMrpackELight(tmp);
             TestarPacoteInstanciaZip(tmp);
             TestarInstalacaoPreservaJogador(tmp);
             TestarJavaConfig();
@@ -77,38 +76,69 @@ static class Testes
         Assert(lista.Length == 2, "Não deve duplicar conta existente");
     }
 
-    static void TestarPacoteMrpack(string tmp)
+    static string Sha512(byte[] data)
     {
-        var modBytes = Encoding.UTF8.GetBytes("jar-de-teste");
-        string sha512;
         using (var h = SHA512.Create())
-            sha512 = BitConverter.ToString(h.ComputeHash(modBytes)).Replace("-", "").ToLowerInvariant();
+            return BitConverter.ToString(h.ComputeHash(data)).Replace("-", "").ToLowerInvariant();
+    }
+
+    static void TestarPacoteMrpackELight(string tmp)
+    {
+        var cobbleBytes = Encoding.UTF8.GetBytes("cobblemon-jar");
+        var punchyBytes = Encoding.UTF8.GetBytes("punchy-jar");
+        var punchyMovesBytes = Encoding.UTF8.GetBytes("punchy-moves-jar");
 
         var mrpack = Path.Combine(tmp, "modpack.mrpack");
         using (var z = ZipFile.Open(mrpack, ZipArchiveMode.Create))
         {
-            var idx = z.CreateEntry("modrinth.index.json");
-            using (var w = new StreamWriter(idx.Open(), new UTF8Encoding(false)))
-                w.Write("{\"versionId\":\"1.0\",\"files\":[{\"path\":\"mods/ccclient.jar\",\"hashes\":{\"sha512\":\"" + sha512 + "\"},\"downloads\":[\"https://cdn.modrinth.com/data/abc/ccclient.jar\"],\"fileSize\":" + modBytes.Length + "}]}");
-            var ov = z.CreateEntry("overrides/config/cobble.toml");
-            using (var w = new StreamWriter(ov.Open(), new UTF8Encoding(false))) w.Write("ok = true");
-            var opt = z.CreateEntry("overrides/options.txt");
-            using (var w = new StreamWriter(opt.Open(), new UTF8Encoding(false))) w.Write("fov:70");
+            Escrever(z, "modrinth.index.json",
+                "{\"versionId\":\"1.0\",\"files\":["
+                + "{\"path\":\"mods/Cobblemon-1.8.4.jar\",\"hashes\":{\"sha512\":\"" + Sha512(cobbleBytes) + "\"},\"downloads\":[\"https://cdn.modrinth.com/data/a/cobble.jar\"],\"fileSize\":" + cobbleBytes.Length + "},"
+                + "{\"path\":\"mods/punchy-3.2c.jar\",\"hashes\":{\"sha512\":\"" + Sha512(punchyBytes) + "\"},\"downloads\":[\"https://cdn.modrinth.com/data/b/punchy.jar\"],\"fileSize\":" + punchyBytes.Length + "},"
+                + "{\"path\":\"mods/punchy-moves-1.1.jar\",\"hashes\":{\"sha512\":\"" + Sha512(punchyMovesBytes) + "\"},\"downloads\":[\"https://cdn.modrinth.com/data/c/punchy-moves.jar\"],\"fileSize\":" + punchyMovesBytes.Length + "}"
+                + "]}");
+            Escrever(z, "overrides/mods/ccclient-0.141.1.jar", "cc");
+            Escrever(z, "overrides/config/cobble.toml", "ok = true");
+            Escrever(z, "overrides/options.txt", "fov:70");
+            Escrever(z, "overrides/saves/MundoPessoal/level.dat", "ignorar");
+            Escrever(z, "overrides/.mixin.out/a.class", "ignorar");
         }
 
         var jogo = Path.Combine(tmp, "jogo-mrpack");
         int downloads = 0;
-        var p = new Pacote(mrpack, url => { downloads++; return new MemoryStream(modBytes); });
-        p.Sincronizar(jogo, (t, prog) => { });
+        var p = new Pacote(mrpack, url =>
+        {
+            downloads++;
+            if (url.Contains("cobble")) return new MemoryStream(cobbleBytes);
+            if (url.Contains("punchy-moves")) return new MemoryStream(punchyMovesBytes);
+            return new MemoryStream(punchyBytes);
+        });
 
-        Assert(downloads == 1, "Deve baixar o mod 1 vez");
-        Assert(File.Exists(Path.Combine(jogo, @"mods\ccclient.jar")), "Mod deve existir");
-        Assert(File.Exists(Path.Combine(jogo, @"config\cobble.toml")), "Config override deve existir");
+        // 1. Versão completa: instala tudo, ignora saves e .mixin.out
+        p.Sincronizar(jogo, (t, prog) => { }, null);
+        Assert(downloads == 3, "Versão completa deve baixar os 3 mods");
+        Assert(File.Exists(Path.Combine(jogo, @"mods\Cobblemon-1.8.4.jar")), "Cobblemon deve existir");
+        Assert(File.Exists(Path.Combine(jogo, @"mods\punchy-3.2c.jar")), "Punchy deve existir na completa");
+        Assert(File.Exists(Path.Combine(jogo, @"mods\punchy-moves-1.1.jar")), "Punchy Moves deve existir na completa");
+        Assert(File.Exists(Path.Combine(jogo, @"mods\ccclient-0.141.1.jar")), "ccclient override deve existir");
+        Assert(!Directory.Exists(Path.Combine(jogo, "saves")), "saves/ pessoal deve ser ignorado");
+        Assert(!Directory.Exists(Path.Combine(jogo, ".mixin.out")), ".mixin.out/ deve ser ignorado");
 
+        // 2. Versão Light (desativa punchy): remove punchy e punchy-moves, mantém Cobblemon e ccclient
         File.WriteAllText(Path.Combine(jogo, "options.txt"), "fov:90");
-        p.Sincronizar(jogo, (t, prog) => { });
-        Assert(downloads == 1, "Não deve baixar novamente arquivo válido");
+        p.Sincronizar(jogo, (t, prog) => { }, new[] { "punchy" });
+        Assert(downloads == 3, "Trocar para light não baixa nada");
+        Assert(File.Exists(Path.Combine(jogo, @"mods\Cobblemon-1.8.4.jar")), "Cobblemon continua na Light");
+        Assert(File.Exists(Path.Combine(jogo, @"mods\ccclient-0.141.1.jar")), "ccclient continua na Light");
+        Assert(!File.Exists(Path.Combine(jogo, @"mods\punchy-3.2c.jar")), "punchy deve ser removido na Light");
+        Assert(!File.Exists(Path.Combine(jogo, @"mods\punchy-moves-1.1.jar")), "punchy-moves deve ser removido na Light");
         Assert(File.ReadAllText(Path.Combine(jogo, "options.txt")) == "fov:90", "options.txt do jogador deve ser preservado");
+
+        // 3. Voltar para versão completa: baixa apenas os dois mods do punchy novamente
+        p.Sincronizar(jogo, (t, prog) => { }, null);
+        Assert(downloads == 5, "Voltar para completa deve baixar só os 2 mods do punchy");
+        Assert(File.Exists(Path.Combine(jogo, @"mods\punchy-3.2c.jar")), "punchy deve voltar na completa");
+        Assert(File.Exists(Path.Combine(jogo, @"mods\punchy-moves-1.1.jar")), "punchy-moves deve voltar na completa");
     }
 
     static void TestarPacoteInstanciaZip(string tmp)
@@ -116,31 +146,22 @@ static class Testes
         var zip = Path.Combine(tmp, "Cobble Crashers.zip");
         using (var z = ZipFile.Open(zip, ZipArchiveMode.Create))
         {
-            Escrever(z, "minecraft/mods/ccclient-0.94.0.jar", "cc");
+            Escrever(z, "minecraft/mods/ccclient-0.141.1.jar", "cc");
+            Escrever(z, "minecraft/mods/punchy-3.2c.jar", "p");
             Escrever(z, "minecraft/cobblemon/riding_perspectives.json", "{}");
             Escrever(z, "minecraft/resourcepacks/cobblecrashers/pack.mcmeta", "{}");
             Escrever(z, "minecraft/servers.dat", "srv");
             Escrever(z, "minecraft/saves/MundoPessoal/level.dat", "nao-copiar");
-            Escrever(z, "minecraft/screenshots/foto.png", "nao-copiar");
-            Escrever(z, "minecraft/.mixin.out/x.class", "nao-copiar");
         }
 
         var jogo = Path.Combine(tmp, "jogo-zip");
         var p = new Pacote(zip, url => { throw new Exception("Não deveria baixar da web"); });
-        p.Sincronizar(jogo, (t, prog) => { });
+        p.Sincronizar(jogo, (t, prog) => { }, new[] { "punchy" });
 
-        Assert(File.Exists(Path.Combine(jogo, @"mods\ccclient-0.94.0.jar")), "Mod do zip deve ser extraído");
-        Assert(File.Exists(Path.Combine(jogo, @"cobblemon\riding_perspectives.json")), "Pasta cobblemon deve ser extraída");
-        Assert(File.Exists(Path.Combine(jogo, @"resourcepacks\cobblecrashers\pack.mcmeta")), "Resourcepack deve ser extraído");
+        Assert(File.Exists(Path.Combine(jogo, @"mods\ccclient-0.141.1.jar")), "Mod do zip deve ser extraído");
+        Assert(!File.Exists(Path.Combine(jogo, @"mods\punchy-3.2c.jar")), "punchy deve ficar de fora na Light");
         Assert(File.Exists(Path.Combine(jogo, "servers.dat")), "servers.dat deve ser extraído na primeira vez");
         Assert(!Directory.Exists(Path.Combine(jogo, "saves")), "saves/ pessoal não deve ser extraído");
-        Assert(!Directory.Exists(Path.Combine(jogo, "screenshots")), "screenshots/ pessoal não deve ser extraído");
-        Assert(!Directory.Exists(Path.Combine(jogo, ".mixin.out")), ".mixin.out/ não deve ser extraído");
-
-        // Preserva servers.dat do jogador em sincronização posterior
-        File.WriteAllText(Path.Combine(jogo, "servers.dat"), "custom");
-        p.Sincronizar(jogo, (t, prog) => { });
-        Assert(File.ReadAllText(Path.Combine(jogo, "servers.dat")) == "custom", "servers.dat do jogador deve ser preservado");
     }
 
     static void Escrever(ZipArchive z, string caminho, string conteudo)

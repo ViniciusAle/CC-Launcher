@@ -20,11 +20,12 @@ namespace AstralLauncher
 
     /// <summary>
     /// Sincroniza o modpack único a partir de um .mrpack (Modrinth) ou de um .zip de instância (Prism/Freesm),
-    /// preservando opções, servidores, mundos e mods extras do jogador.
+    /// suportando Versão Light (desativa mods listados em light.txt, como o Punchy) e preservando escolhas do jogador.
     /// </summary>
     public class Pacote
     {
         const string Registro = ".cobblecrashers-instalado.json";
+        const string OpcoesCompleta = ".cobblecrashers-texturas-completa.txt";
         // Só copiados quando ainda não existem: depois da primeira vez são escolhas do jogador.
         static readonly string[] DoJogador = { "options.txt", "servers.dat", "icon.png" };
         static readonly string[] PastasPermitidas = { "mods/", "resourcepacks/", "config/", "shaderpacks/", "datapacks/", "kubejs/", "cobblemon/", "showdown/" };
@@ -34,6 +35,26 @@ namespace AstralLauncher
         readonly bool ehMrpack;
         public string Versao = "?";
         public readonly List<ArquivoRemoto> Remotos = new List<ArquivoRemoto>();
+
+        /// <summary>Lê a light.txt: um pedaço de nome de arquivo por linha, # para comentário.</summary>
+        public static string[] LerLight(string caminho)
+        {
+            if (!File.Exists(caminho)) return new string[0];
+            return File.ReadAllLines(caminho, Encoding.UTF8)
+                .Select(l => l.Trim())
+                .Where(l => l.Length > 0 && !l.StartsWith("#"))
+                .ToArray();
+        }
+
+        /// <summary>O arquivo (ou pacote de textura) está na lista de desligados da Versão Light?</summary>
+        public static bool ForaDaLight(string caminho, string[] light)
+        {
+            if (light == null || light.Length == 0) return false;
+            var p = caminho.Split('/');
+            return p.Length > 1
+                && (string.Equals(p[0], "mods", StringComparison.OrdinalIgnoreCase) || string.Equals(p[0], "resourcepacks", StringComparison.OrdinalIgnoreCase))
+                && light.Any(l => p[1].IndexOf(l, StringComparison.OrdinalIgnoreCase) >= 0);
+        }
 
         public Pacote(string arquivo, Func<string, Stream> baixar)
         {
@@ -79,11 +100,15 @@ namespace AstralLauncher
             }
         }
 
+        static bool CaminhoSeguro(string c)
+        {
+            return c.Length > 0 && !c.StartsWith("/") && !c.Contains(":") && !c.Split('/').Any(p => p == ".." || p == "." || p == "");
+        }
+
         public static bool CaminhoPermitido(string caminho)
         {
             var c = (caminho ?? "").Replace('\\', '/');
-            if (c.Length == 0 || c.StartsWith("/") || c.Contains(":") || c.Split('/').Any(p => p == ".." || p == "." || p == ""))
-                return false;
+            if (!CaminhoSeguro(c)) return false;
             return DoJogador.Contains(c, StringComparer.OrdinalIgnoreCase)
                 || PastasPermitidas.Any(p => c.StartsWith(p, StringComparison.OrdinalIgnoreCase));
         }
@@ -97,15 +122,16 @@ namespace AstralLauncher
             return c;
         }
 
-        public void Sincronizar(string jogo, Action<string, double> avisar)
+        public void Sincronizar(string jogo, Action<string, double> avisar, string[] light = null)
         {
             Directory.CreateDirectory(jogo);
             var agora = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             if (ehMrpack)
             {
-                long total = Math.Max(1, Remotos.Sum(a => a.Tamanho)), feito = 0;
-                foreach (var a in Remotos)
+                var usar = Remotos.Where(a => !ForaDaLight(a.Caminho, light)).ToList();
+                long total = Math.Max(1, usar.Sum(a => a.Tamanho)), feito = 0;
+                foreach (var a in usar)
                 {
                     agora.Add(a.Caminho);
                     var destino = Local(jogo, a.Caminho);
@@ -121,23 +147,22 @@ namespace AstralLauncher
                 foreach (var e in zip.Entries)
                 {
                     if (e.FullName.EndsWith("/")) continue;
+                    var norm = e.FullName.Replace('\\', '/');
                     string relRaw = null;
                     if (ehMrpack)
                     {
-                        if (e.FullName.StartsWith("overrides/")) relRaw = e.FullName.Substring("overrides/".Length);
-                        else if (e.FullName.StartsWith("client-overrides/")) relRaw = e.FullName.Substring("client-overrides/".Length);
+                        if (norm.StartsWith("overrides/", StringComparison.OrdinalIgnoreCase)) relRaw = norm.Substring("overrides/".Length);
+                        else if (norm.StartsWith("client-overrides/", StringComparison.OrdinalIgnoreCase)) relRaw = norm.Substring("client-overrides/".Length);
                         else continue;
-                        relRaw = Validar(relRaw);
                     }
                     else
                     {
-                        var norm = e.FullName.Replace('\\', '/');
-                        if (norm.StartsWith("minecraft/", StringComparison.OrdinalIgnoreCase))
-                            relRaw = norm.Substring("minecraft/".Length);
-                        else
-                            continue;
-                        if (!CaminhoPermitido(relRaw)) continue;
+                        if (norm.StartsWith("minecraft/", StringComparison.OrdinalIgnoreCase)) relRaw = norm.Substring("minecraft/".Length);
+                        else continue;
                     }
+                    if (!CaminhoSeguro(relRaw)) throw new ErroPacote("Caminho não permitido no modpack: " + e.FullName);
+                    if (!CaminhoPermitido(relRaw)) continue; // ignora arquivos pessoais/cache (saves, screenshots, .mixin.out, etc.)
+                    if (ForaDaLight(relRaw, light)) continue;
                     entradas.Add(Tuple.Create(e, relRaw));
                 }
 
@@ -160,8 +185,8 @@ namespace AstralLauncher
                         agora.Add(rel);
                     }
 
-                    if (ehMrpack || indice % 25 == 0 || e.Length > 512 * 1024)
-                        avisar("Preparando modpack (" + indice + "/" + entradas.Count + ")", ehMrpack ? 1 : (double)feitoZip / totalZip);
+                    if (indice % 25 == 0 || e.Length > 512 * 1024)
+                        avisar("Aplicando arquivos do servidor (" + indice + "/" + entradas.Count + ")", ehMrpack ? 1 : (double)feitoZip / totalZip);
 
                     if (!doJogador && IgualRapido(e, destino))
                     {
@@ -174,7 +199,9 @@ namespace AstralLauncher
                 }
             }
 
-            avisar("Finalizando arquivos do servidor", 1);
+            GuardarTexturas(jogo, light != null && light.Length > 0);
+
+            avisar("Finalizando preparação do modpack", 1);
             foreach (var velho in LerRegistro(jogo))
                 if (!agora.Contains(velho) && CaminhoPermitido(velho))
                 {
@@ -182,6 +209,24 @@ namespace AstralLauncher
                     if (File.Exists(p)) File.Delete(p);
                 }
             File.WriteAllText(Path.Combine(jogo, Registro), new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Serialize(agora.ToArray()));
+        }
+
+        static void GuardarTexturas(string jogo, bool light)
+        {
+            const string chave = "resourcePacks:";
+            var opcoes = Path.Combine(jogo, "options.txt");
+            var guardado = Path.Combine(jogo, OpcoesCompleta);
+            if (light == File.Exists(guardado) || !File.Exists(opcoes)) return;
+            var linhas = File.ReadAllLines(opcoes, Encoding.UTF8).ToList();
+            int i = linhas.FindIndex(l => l.StartsWith(chave));
+            if (light) { File.WriteAllText(guardado, i < 0 ? "" : linhas[i]); return; }
+            var antes = File.ReadAllText(guardado);
+            if (antes.StartsWith(chave))
+            {
+                if (i < 0) linhas.Add(antes); else linhas[i] = antes;
+                File.WriteAllLines(opcoes, linhas);
+            }
+            File.Delete(guardado);
         }
 
         void Obter(ArquivoRemoto a, string destino, long feito, long total, Action<string, double> avisar)

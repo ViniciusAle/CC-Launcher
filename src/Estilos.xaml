@@ -1,5 +1,5 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <!-- Identidade Astral: Espaço profundo (#0B0718), Ouro arcano (#F6DE9B / #C89B3C), Fenda Ciano (#54E1FF) e Magenta (#D86CFF) -->
+  <!-- Identidade Cósmica Cobble Crashers: Espaço profundo (#0B0718), Ouro arcano (#F6DE9B / #C89B3C), Fenda Ciano (#54E1FF) e Magenta (#D86CFF) -->
 
   <Style x:Key="Texto" TargetType="TextBlock">
     <Setter Property="Foreground" Value="#F8F2E4"/>
@@ -97,12 +97,12 @@
     <Setter Property="Foreground" Value="#F8F2E4"/>
     <Setter Property="Cursor" Value="Hand"/>
     <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI"/>
-    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="FontSize" Value="13.5"/>
     <Setter Property="FontWeight" Value="SemiBold"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Border x:Name="b" CornerRadius="6" Background="#B8120B26" BorderBrush="#99C89B3C" BorderThickness="1" Padding="14,8">
+          <Border x:Name="b" CornerRadius="6" Background="#B8120B26" BorderBrush="#99C89B3C" BorderThickness="1" Padding="13,7">
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Border>
           <ControlTemplate.Triggers>
@@ -129,13 +129,38 @@
     <Setter Property="Foreground" Value="#F8F2E4"/>
     <Setter Property="Cursor" Value="Hand"/>
     <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI"/>
-    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="FontSize" Value="13.5"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
     <Setter Property="VerticalContentAlignment" Value="Center"/>
     <Setter Property="VerticalAlignment" Value="Center"/>
-    <Style.Triggers>
-      <Trigger Property="IsEnabled" Value="False">
-        <Setter Property="Opacity" Value="0.5"/>
-      </Trigger>
-    </Style.Triggers>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="CheckBox">
+          <Border x:Name="pill" CornerRadius="6" Background="#B8120B26" BorderBrush="#88C89B3C" BorderThickness="1" Padding="11,0" Height="38">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <Border x:Name="box" Width="18" Height="18" CornerRadius="4" Background="#CC090517" BorderBrush="#C89B3C" BorderThickness="1.3" Margin="0,0,8,0">
+                <TextBlock x:Name="check" Text="✓" Foreground="#120926" FontSize="13" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+              </Border>
+              <ContentPresenter VerticalAlignment="Center"/>
+            </StackPanel>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="box" Property="Background" Value="#54E1FF"/>
+              <Setter TargetName="box" Property="BorderBrush" Value="#54E1FF"/>
+              <Setter TargetName="check" Property="Visibility" Value="Visible"/>
+              <Setter TargetName="pill" Property="BorderBrush" Value="#54E1FF"/>
+              <Setter TargetName="pill" Property="Background" Value="#CC1A1238"/>
+            </Trigger>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="pill" Property="BorderBrush" Value="#54E1FF"/>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter Property="Opacity" Value="0.48"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
   </Style>
 </ResourceDictionary>

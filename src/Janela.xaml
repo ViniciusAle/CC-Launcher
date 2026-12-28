@@ -54,8 +54,8 @@
           </Grid.RowDefinitions>
 
           <!-- Estado e barra de progresso ciano -> magenta -->
-          <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,24,14">
-            <TextBlock x:Name="Estado" Style="{StaticResource Texto}" TextWrapping="Wrap" Text="Pronto para entrar no Cobble Crashers." Margin="0,0,0,8"/>
+          <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,22,14">
+            <TextBlock x:Name="Estado" Style="{StaticResource Texto}" TextWrapping="Wrap" Text="Pronto para jogar Cobble Crashers." Margin="0,0,0,8"/>
             <Border Background="#CC080514" BorderBrush="#66C89B3C" BorderThickness="1" CornerRadius="4" Height="10">
               <Grid x:Name="Trilho">
                 <Border x:Name="Barra" HorizontalAlignment="Left" Width="0" CornerRadius="3">
@@ -71,23 +71,25 @@
             </Border>
           </StackPanel>
 
-          <!-- Controles simples: Nick offline + Contas/Opções do Freesm + Pasta -->
-          <Grid Grid.Row="1" Grid.Column="0" Margin="0,0,24,0">
+          <!-- Controles simples: Nick offline + Versão Light (sem Punchy) + Contas + Pasta -->
+          <Grid Grid.Row="1" Grid.Column="0" Margin="0,0,22,0">
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="240"/>
+              <ColumnDefinition Width="195"/>
+              <ColumnDefinition Width="Auto"/>
               <ColumnDefinition Width="Auto"/>
               <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" Margin="0,0,12,0">
+            <StackPanel Grid.Column="0" Margin="0,0,10,0">
               <TextBlock Style="{StaticResource Rotulo}" Text="NICK OFFLINE (OPCIONAL)" FontSize="10" Margin="2,0,0,4"/>
-              <TextBox x:Name="Nick" Style="{StaticResource Campo}" Height="38" MaxLength="16" ToolTip="Digite seu nick para jogar offline imediatamente, ou deixe em branco para usar sua conta Microsoft / Ely.by no Freesm Launcher."/>
+              <TextBox x:Name="Nick" Style="{StaticResource Campo}" Height="38" MaxLength="16" ToolTip="Digite seu nick para jogar offline, ou deixe vazio para usar sua conta Microsoft / Ely.by."/>
             </StackPanel>
-            <Button x:Name="Contas" Grid.Column="1" Style="{StaticResource Leve}" Content="Contas e opções" Height="38" VerticalAlignment="Bottom" Margin="0,0,10,0" ToolTip="Abre o Freesm Launcher para entrar com conta Microsoft, Ely.by ou ajustar memória e opções."/>
-            <Button x:Name="Pasta" Grid.Column="2" Style="{StaticResource Leve}" Content="Pasta do jogo" Height="38" VerticalAlignment="Bottom" ToolTip="Abre a pasta do modpack Cobble Crashers."/>
+            <CheckBox x:Name="Light" Grid.Column="1" Style="{StaticResource Marcar}" Content="Versão Light" VerticalAlignment="Bottom" Margin="0,0,10,0" ToolTip="Para PCs mais fracos: desativa o mod Punchy (animações) deixando o jogo mais leve."/>
+            <Button x:Name="Contas" Grid.Column="2" Style="{StaticResource Leve}" Content="Contas e opções" Height="38" VerticalAlignment="Bottom" Margin="0,0,10,0" ToolTip="Abre as contas (Microsoft / Ely.by) e opções do Freesm Launcher."/>
+            <Button x:Name="Pasta" Grid.Column="3" Style="{StaticResource Leve}" Content="Pasta do jogo" Height="38" VerticalAlignment="Bottom" ToolTip="Abre a pasta do modpack Cobble Crashers."/>
           </Grid>
 
           <!-- Botão principal Jogar -->
-          <Button x:Name="Jogar" Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Style="{StaticResource Jogar}" Content="JOGAR" Width="236" Height="92" VerticalAlignment="Bottom" IsDefault="True"/>
+          <Button x:Name="Jogar" Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Style="{StaticResource Jogar}" Content="JOGAR" Width="226" Height="92" VerticalAlignment="Bottom" IsDefault="True"/>
 
           <!-- Rodapé legal -->
           <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Foreground="#9B90B8" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="11" TextWrapping="Wrap" Margin="0,12,0,0"

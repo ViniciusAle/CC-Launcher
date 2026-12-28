@@ -1,6 +1,6 @@
 ﻿<#
 Monta em dist\ a pasta portátil do Cobble Crashers (base Freesm Launcher) e o instalador "Instalar Cobble Crashers.exe".
-  -Pacote          Opcional: caminho do .zip (instância Prism/Freesm) ou .mrpack (padrão: o mais novo em pacotes\).
+  -Pacote          Opcional: caminho do .mrpack (preferencial) ou .zip de instância Prism/Freesm (padrão: o mais novo em pacotes\).
   -Base            Pasta do Freesm Launcher para Windows (padrão: base\freesm ou FreesmLauncher instalado no computador).
   -SomentePreview  Compila apenas a interface sem exigir o binário do Freesm nem empacotar o instalador.
 #>
@@ -17,8 +17,12 @@ $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 $wpf = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\WPF"
 
 if (-not $Pacote -and (Test-Path "$r\pacotes")) {
-    $Pacote = Get-ChildItem "$r\pacotes\*" -Include '*.mrpack', '*.zip' -ErrorAction SilentlyContinue |
+    $Pacote = Get-ChildItem "$r\pacotes\*.mrpack" -ErrorAction SilentlyContinue |
         Sort-Object LastWriteTime | Select-Object -Last 1 -ExpandProperty FullName
+    if (-not $Pacote) {
+        $Pacote = Get-ChildItem "$r\pacotes\*.zip" -ErrorAction SilentlyContinue |
+            Sort-Object LastWriteTime | Select-Object -Last 1 -ExpandProperty FullName
+    }
 }
 
 if (-not $SomentePreview) {
@@ -31,6 +35,42 @@ if (-not $SomentePreview) {
     }
 }
 
+Add-Type -AssemblyName System.Drawing
+Add-Type -AssemblyName System.IO.Compression
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+
+# Valida light.txt contra o modpack antes de montar
+if ($Pacote -and (Test-Path $Pacote) -and (Test-Path "$r\light.txt")) {
+    $zipCheck = [IO.Compression.ZipFile]::OpenRead($Pacote)
+    try {
+        $listaArquivos = @()
+        $idxEntry = $zipCheck.GetEntry('modrinth.index.json')
+        if ($idxEntry) {
+            $leitor = New-Object IO.StreamReader ($idxEntry.Open()), ([Text.Encoding]::UTF8)
+            try { $idxJson = $leitor.ReadToEnd() | ConvertFrom-Json } finally { $leitor.Dispose() }
+            $listaArquivos += @($idxJson.files | ForEach-Object { $_.path })
+            $listaArquivos += @($zipCheck.Entries.FullName | Where-Object { $_ -match '^(client-)?overrides/' } | ForEach-Object { $_ -replace '^(client-)?overrides/', '' })
+        } else {
+            $listaArquivos += @($zipCheck.Entries.FullName | Where-Object { $_ -like 'minecraft/*' } | ForEach-Object { $_.Substring(10) })
+        }
+    } finally { $zipCheck.Dispose() }
+
+    $nomes = $listaArquivos | Where-Object { $_ -match '^(mods|resourcepacks)/[^/]+' } | ForEach-Object { $_.Split('/')[1] } | Sort-Object -Unique
+    $precisa = 'ccclient', 'ccloading', 'cobblemon', 'mega_showdown', 'accessories', 'architectury', 'geckolib', 'kotlinforforge', 'owo-lib'
+    $fora = @(foreach ($l in [IO.File]::ReadAllLines("$r\light.txt")) {
+        $l = $l.Trim(); if (-not $l -or $l.StartsWith('#')) { continue }
+        $achou = @($nomes | Where-Object { $_.IndexOf($l, [StringComparison]::OrdinalIgnoreCase) -ge 0 })
+        if (-not $achou) { throw "light.txt: nenhum arquivo do modpack tem '$l' no nome." }
+        foreach ($a in $achou) {
+            if ($a -like '*.jar' -and ($precisa | Where-Object { $a.StartsWith($_, [StringComparison]::OrdinalIgnoreCase) })) {
+                throw "light.txt: '$l' desligaria $a, e o servidor precisa dele."
+            }
+        }
+        $achou
+    }) | Sort-Object -Unique
+    Write-Host "Desligados na Versão Light: $($fora -join ', ')"
+}
+
 # Nunca apaga uma pasta de saída que já tenha contas salvas dentro
 if (Test-Path "$dist\freesm\accounts.json") {
     throw "$dist já possui accounts.json. Mova ou apague essa pasta antes de montar novamente."
@@ -39,10 +79,6 @@ if (Test-Path $dist) { Remove-Item -Recurse -Force $dist }
 New-Item -ItemType Directory -Force "$dist\arquivos", "$dist\freesm\instances\cobblecrashers", "$dist\freesm\icons", "$dist\freesm\translations", "$r\build" | Out-Null
 
 # Arte: fundo em JPG otimizado e ícone .ico multi-resolução
-Add-Type -AssemblyName System.Drawing
-Add-Type -AssemblyName System.IO.Compression
-Add-Type -AssemblyName System.IO.Compression.FileSystem
-
 $jpg = [Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq 'image/jpeg'
 $q = New-Object Drawing.Imaging.EncoderParameters 1
 $q.Param[0] = New-Object Drawing.Imaging.EncoderParameter ([Drawing.Imaging.Encoder]::Quality), 90L
@@ -84,6 +120,7 @@ $w.Close()
 if ($LASTEXITCODE) { throw 'O Cobble Crashers Launcher não compilou.' }
 
 Copy-Item "$r\arte\logo.png" "$dist\arquivos\"
+if (Test-Path "$r\light.txt") { Copy-Item "$r\light.txt" "$dist\arquivos\" }
 Copy-Item "$r\LEIA-ME.txt" $dist
 
 # Freesm portátil: copia apenas binários/DLLs, tema e instância única
@@ -99,50 +136,57 @@ Copy-Item "$dist\arquivos\fundo.jpg" "$dist\freesm\catpacks\cobblecrashers\"
 Copy-Item "$r\arte\logo.png" "$dist\freesm\icons\cobblecrashers.png"
 Copy-Item "$r\freesm\instancia\*" "$dist\freesm\instances\cobblecrashers\"
 
-# Modpack único (.mrpack ou .zip de instância Prism/Freesm filtrado sem saves/screenshots/xaero)
+# Empacota o modpack único (.mrpack ou .zip) filtrando arquivos pessoais/cache (saves, screenshots, .mixin.out, debug, xaero)
+$permitidos = 'mods/', 'resourcepacks/', 'config/', 'shaderpacks/', 'datapacks/', 'kubejs/', 'cobblemon/', 'showdown/'
+$doJogador = 'options.txt', 'servers.dat', 'icon.png'
+
 if ($Pacote -and (Test-Path $Pacote)) {
-    if ($Pacote.EndsWith('.mrpack', [StringComparison]::OrdinalIgnoreCase)) {
-        Copy-Item $Pacote "$dist\arquivos\pacote.mrpack"
-        Write-Host "Modpack .mrpack incluído: $Pacote"
-    } else {
-        Write-Host "Filtrando modpack .zip (removendo saves, screenshots, cache e caminhos pessoais): $Pacote"
-        $permitidos = 'mods/', 'resourcepacks/', 'config/', 'shaderpacks/', 'datapacks/', 'kubejs/', 'cobblemon/', 'showdown/'
-        $doJogador = 'options.txt', 'servers.dat', 'icon.png'
-        $inZip = [IO.Compression.ZipFile]::OpenRead($Pacote)
-        $outZipPath = "$dist\arquivos\pacote.zip"
-        $outZip = [IO.Compression.ZipFile]::Open($outZipPath, [IO.Compression.ZipArchiveMode]::Create)
-        $incluidos = 0; $ignorados = 0
-        try {
+    $ehMrpack = $Pacote.EndsWith('.mrpack', [StringComparison]::OrdinalIgnoreCase)
+    $outPath = if ($ehMrpack) { "$dist\arquivos\pacote.mrpack" } else { "$dist\arquivos\pacote.zip" }
+    Write-Host "Filtrando modpack (removendo saves, screenshots, debug e cache pessoal): $Pacote"
+
+    $inZip = [IO.Compression.ZipFile]::OpenRead($Pacote)
+    $outZip = [IO.Compression.ZipFile]::Open($outPath, [IO.Compression.ZipArchiveMode]::Create)
+    $incluidos = 0; $ignorados = 0
+    try {
+        if (-not $ehMrpack) {
             $mmc = $inZip.GetEntry('mmc-pack.json')
-            if ($mmc) {
-                $mmcOut = "$dist\freesm\instances\cobblecrashers\mmc-pack.json"
-                [IO.Compression.ZipFileExtensions]::ExtractToFile($mmc, $mmcOut, $true)
-            }
-            foreach ($e in $inZip.Entries) {
-                if ($e.FullName.EndsWith('/')) { continue }
-                $norm = $e.FullName.Replace('\', '/')
-                if (-not $norm.StartsWith('minecraft/', [StringComparison]::OrdinalIgnoreCase)) { $ignorados++; continue }
-                $rel = $norm.Substring(10)
-                $ok = $doJogador -contains $rel
-                if (-not $ok) {
-                    foreach ($pref in $permitidos) {
-                        if ($rel.StartsWith($pref, [StringComparison]::OrdinalIgnoreCase)) { $ok = $true; break }
+            if ($mmc) { [IO.Compression.ZipFileExtensions]::ExtractToFile($mmc, "$dist\freesm\instances\cobblecrashers\mmc-pack.json", $true) }
+        }
+        foreach ($e in $inZip.Entries) {
+            if ($e.FullName.EndsWith('/')) { continue }
+            $norm = $e.FullName.Replace('\', '/')
+            $manter = $false
+            if ($ehMrpack -and $norm -eq 'modrinth.index.json') {
+                $manter = $true
+            } else {
+                $rel = $null
+                if ($ehMrpack) {
+                    if ($norm -match '^(client-)?overrides/(.+)$') { $rel = $Matches[2] }
+                } else {
+                    if ($norm.StartsWith('minecraft/', [StringComparison]::OrdinalIgnoreCase)) { $rel = $norm.Substring(10) }
+                }
+                if ($rel) {
+                    if ($doJogador -contains $rel) { $manter = $true }
+                    else {
+                        foreach ($pref in $permitidos) {
+                            if ($rel.StartsWith($pref, [StringComparison]::OrdinalIgnoreCase)) { $manter = $true; break }
+                        }
                     }
                 }
-                if (-not $ok) { $ignorados++; continue }
-                $destEntry = $outZip.CreateEntry("minecraft/$rel", [IO.Compression.CompressionLevel]::Fastest)
-                $sIn = $e.Open()
-                $sOut = $destEntry.Open()
-                try { $sIn.CopyTo($sOut) } finally { $sOut.Dispose(); $sIn.Dispose() }
-                $incluidos++
             }
-        } finally {
-            $outZip.Dispose()
-            $inZip.Dispose()
+            if (-not $manter) { $ignorados++; continue }
+            $destEntry = $outZip.CreateEntry($norm, [IO.Compression.CompressionLevel]::Fastest)
+            $sIn = $e.Open(); $sOut = $destEntry.Open()
+            try { $sIn.CopyTo($sOut) } finally { $sOut.Dispose(); $sIn.Dispose() }
+            $incluidos++
         }
-        $mb = [math]::Round((Get-Item $outZipPath).Length / 1MB, 2)
-        Write-Host "Modpack .zip empacotado: $incluidos arquivos incluídos, $ignorados pessoais/cache ignorados ($mb MB)."
+    } finally {
+        $outZip.Dispose()
+        $inZip.Dispose()
     }
+    $mb = [math]::Round((Get-Item $outPath).Length / 1MB, 2)
+    Write-Host "Modpack empacotado: $incluidos arquivos incluídos, $ignorados pessoais/cache ignorados ($mb MB)."
 } else {
     Write-Host "Aviso: nenhum .mrpack ou .zip encontrado em pacotes\."
 }
@@ -152,10 +196,10 @@ if ($SomentePreview) {
     exit 0
 }
 
-# Empacota o instalador de arquivo único (armazena arquivos já comprimidos sem recompressão lenta)
+# Empacota o instalador de arquivo único
 $z = "$r\build\launcher.zip"
 if (Test-Path $z) { Remove-Item $z }
-Write-Host "Gerando pacote do instalador..."
+Write-Host "Gerando instalador único..."
 $destZip = [IO.Compression.ZipFile]::Open($z, [IO.Compression.ZipArchiveMode]::Create)
 try {
     $baseLen = (Resolve-Path $dist).Path.Length + 1

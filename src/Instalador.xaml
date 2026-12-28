@@ -25,7 +25,7 @@
                 <DropShadowEffect Color="#080412" BlurRadius="12" ShadowDepth="0" Opacity="1"/>
               </TextBlock.Effect>
             </TextBlock>
-            <TextBlock Text="INSTALADOR • BASE FREESM LAUNCHER" Foreground="#54E1FF" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="11" FontWeight="SemiBold"/>
+            <TextBlock Text="INSTALADOR AUTOMÁTICO • VERIFICA E INSTALA O JAVA SOZINHO" Foreground="#54E1FF" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="11" FontWeight="SemiBold"/>
           </StackPanel>
         </StackPanel>
 
@@ -48,18 +48,18 @@
           </Grid.RowDefinitions>
 
           <StackPanel x:Name="Opcoes" Grid.Row="0" Grid.ColumnSpan="2" Margin="0,0,0,16">
-            <TextBlock Style="{StaticResource Rotulo}" Text="INSTALAR EM" Margin="0,0,0,6"/>
+            <TextBlock Style="{StaticResource Rotulo}" Text="PASTA DE INSTALAÇÃO (JÁ PRONTA PARA INSTALAR EM 1 CLIQUE)" FontSize="10.5" Margin="0,0,0,6"/>
             <DockPanel>
               <Button x:Name="Mudar" DockPanel.Dock="Right" Style="{StaticResource Leve}" Content="Mudar pasta" Height="38" Margin="10,0,0,0"/>
               <Border Background="#CC120B26" BorderBrush="#88C89B3C" BorderThickness="1" CornerRadius="6" Padding="10,0" Height="38">
-                <TextBlock x:Name="Pasta" Style="{StaticResource Texto}" FontSize="14" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                <TextBlock x:Name="Pasta" Style="{StaticResource Texto}" FontSize="13.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
               </Border>
             </DockPanel>
-            <CheckBox x:Name="Atalho" Style="{StaticResource Marcar}" IsChecked="True" Margin="0,12,0,0" Content="Criar atalho na área de trabalho"/>
+            <CheckBox x:Name="Atalho" Style="{StaticResource Marcar}" IsChecked="True" Margin="0,10,0,0" HorizontalAlignment="Left" Content="Criar atalho na Área de Trabalho"/>
           </StackPanel>
 
-          <StackPanel Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Margin="0,0,24,0">
-            <TextBlock x:Name="Estado" Style="{StaticResource Texto}" TextWrapping="Wrap" Text="Pronto para instalar." Margin="0,0,0,8"/>
+          <StackPanel Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Margin="0,0,22,0">
+            <TextBlock x:Name="Estado" Style="{StaticResource Texto}" TextWrapping="Wrap" Text="Clique em INSTALAR para preparar tudo automaticamente." Margin="0,0,0,8"/>
             <Border Background="#CC080514" BorderBrush="#66C89B3C" BorderThickness="1" CornerRadius="4" Height="10">
               <Grid x:Name="Trilho">
                 <Border x:Name="Barra" HorizontalAlignment="Left" Width="0" CornerRadius="3">
@@ -75,7 +75,7 @@
             </Border>
           </StackPanel>
 
-          <Button x:Name="Acao" Grid.Row="1" Grid.Column="1" Style="{StaticResource Jogar}" Content="INSTALAR" FontSize="24" Width="206" Height="74" IsDefault="True"/>
+          <Button x:Name="Acao" Grid.Row="1" Grid.Column="1" Style="{StaticResource Jogar}" Content="INSTALAR" FontSize="24" Width="216" Height="74" IsDefault="True"/>
 
           <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Foreground="#9B90B8" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="11" TextWrapping="Wrap" Margin="0,12,0,0"
                      Text="NÃO É UM PRODUTO OFICIAL DO MINECRAFT. NÃO APROVADO PELA MOJANG OU MICROSOFT. Inclui o Freesm Launcher (GPL-3.0)."/>

@@ -39,7 +39,7 @@ namespace AstralLauncher
                 catch (Exception e) { Console.Error.WriteLine(e.Message); return 1; }
             }
 
-            var arte = Path.Combine(Path.GetTempPath(), "AstralLauncher-arte-" + Guid.NewGuid().ToString("N"));
+            var arte = Path.Combine(Path.GetTempPath(), "CobbleCrashers-arte-" + Guid.NewGuid().ToString("N"));
             try
             {
                 SoltarArte(arte);
@@ -89,7 +89,8 @@ namespace AstralLauncher
                 Achar<TextBlock>("Pasta").ToolTip = pasta;
                 bool atualiza = Instalacao.EhNossa(pasta);
                 Achar<Button>("Acao").Content = atualiza ? "ATUALIZAR" : "INSTALAR";
-                Mostrar(atualiza ? "Já está instalado aqui. Contas e opções serão mantidas." : "Pronto para instalar.", 0);
+                Mostrar(atualiza ? "Já está instalado aqui. Suas contas e configurações serão mantidas."
+                                 : "Clique em INSTALAR para preparar o jogo e o Java automaticamente.", 0);
             }
             catch (Exception e) { Mostrar(Explicar(e), 0); }
         }
@@ -109,9 +110,9 @@ namespace AstralLauncher
                             int agora = (int)(p * 100);
                             if (agora == ultimo) return;
                             ultimo = agora;
-                            NaJanela(() => Mostrar("Copiando arquivos… " + agora + "%", p));
+                            NaJanela(() => Mostrar("Instalando Cobble Crashers… " + agora + "%", p));
                         });
-                    NaJanela(() => Mostrar("Conferindo o Visual C++ da Microsoft…", 1));
+                    NaJanela(() => Mostrar("Preparando componentes do Windows…", 1));
                     vc = Instalacao.GarantirVisualC(pasta);
                     try
                     {
@@ -134,10 +135,10 @@ namespace AstralLauncher
                     if (erro != null) { Mostrar(Explicar(erro), 0); return; }
                     pronto = true;
                     Achar<StackPanel>("Opcoes").Visibility = Visibility.Collapsed;
-                    Achar<Button>("Acao").Content = "ABRIR";
-                    Mostrar(vc ? java ? "Tudo pronto! Clique em ABRIR para jogar."
-                                    : "Instalado! O Java será baixado pelo Freesm no primeiro Jogar."
-                               : "Instalado, mas faltou o Visual C++ da Microsoft.", 1);
+                    Achar<Button>("Acao").Content = "ABRIR JOGO";
+                    Mostrar(vc ? java ? "Tudo pronto! O Java e o launcher já estão instalados. Clique em ABRIR JOGO."
+                                    : "Instalado! Sem internet agora para o Java — ele será baixado ao clicar em JOGAR."
+                               : "Instalado, mas faltou um componente do Windows (Visual C++). Rode novamente se precisar.", 1);
                 });
             });
             t.SetApartmentState(ApartmentState.STA);

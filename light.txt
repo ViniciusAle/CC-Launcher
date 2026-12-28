@@ -1,0 +1,10 @@
+# MODS DESLIGADOS NA VERSÃO LIGHT
+#
+# Uma linha por mod: escreva parte do nome do arquivo (sem a versão).
+# Linhas que começam com # são ignoradas.
+#
+# Não desligue mods obrigatórios do servidor:
+# ccclient, ccloading, cobblemon, mega_showdown, accessories, architectury, geckolib, kotlinforforge, owo-lib.
+
+# Animações do jogador em primeira pessoa (desativado na Versão Light)
+punchy

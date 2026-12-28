@@ -28,6 +28,8 @@ namespace AstralLauncher
         static readonly string ArquivoPacoteMrpack = Path.Combine(Arquivos, "pacote.mrpack");
         static readonly string ArquivoPacoteZip = Path.Combine(Arquivos, "pacote.zip");
         static readonly string ArquivoNick = Path.Combine(Arquivos, "ultimo-nick.txt");
+        static readonly string ListaLight = Path.Combine(Arquivos, "light.txt");
+        static readonly string EscolhaLight = Path.Combine(Arquivos, "usar-light.txt");
 
         static Window janela;
         static bool ocupado, abrindo;
@@ -45,7 +47,7 @@ namespace AstralLauncher
             if (args.Length == 2 && args[0] == "--apagar") { TerminarDesinstalacao(args[1]); return 0; }
 
             bool unico;
-            using (new Mutex(true, "AstralLauncher-" + Raiz.ToLowerInvariant().Replace('\\', '/'), out unico))
+            using (new Mutex(true, "CobbleCrashersFreesm-" + Raiz.ToLowerInvariant().Replace('\\', '/'), out unico))
             {
                 if (!unico) return 0;
                 var app = new Application();
@@ -65,7 +67,7 @@ namespace AstralLauncher
             }
             if (MessageBox.Show("Desinstalar o " + Config.Nome + "?\n\nIsto também apaga as contas, opções, mundos e mods salvos nesta pasta.",
                     Config.Nome, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
-            var copia = Path.Combine(Path.GetTempPath(), "AstralLauncher-desinstalar-" + Guid.NewGuid().ToString("N") + ".exe");
+            var copia = Path.Combine(Path.GetTempPath(), "CobbleCrashers-desinstalar-" + Guid.NewGuid().ToString("N") + ".exe");
             File.Copy(Assembly.GetExecutingAssembly().Location, copia);
             Process.Start(new ProcessStartInfo(copia, "--apagar \"" + pasta + "\"") { UseShellExecute = false, WorkingDirectory = Path.GetTempPath() });
         }
@@ -90,6 +92,20 @@ namespace AstralLauncher
             var campoNick = Achar<TextBox>("Nick");
             if (File.Exists(ArquivoNick))
                 campoNick.Text = File.ReadAllText(ArquivoNick, Encoding.UTF8).Trim();
+
+            var light = Achar<CheckBox>("Light");
+            light.IsChecked = File.Exists(EscolhaLight);
+            RoutedEventHandler trocarLight = (s, e) => Tentar(() =>
+            {
+                bool sim = light.IsChecked == true;
+                Directory.CreateDirectory(Arquivos);
+                if (sim) File.WriteAllText(EscolhaLight, "Apague este arquivo para voltar à versão completa.");
+                else if (File.Exists(EscolhaLight)) File.Delete(EscolhaLight);
+                Mostrar(sim ? "Versão Light ativada: o mod Punchy será desativado para deixar o jogo mais leve."
+                            : "Versão completa ativada: todos os mods do Cobble Crashers serão carregados.", 0);
+            });
+            light.Checked += trocarLight;
+            light.Unchecked += trocarLight;
 
             janela.Closing += (s, e) =>
             {
@@ -139,13 +155,15 @@ namespace AstralLauncher
         {
             var botao = Achar<Button>("Jogar");
             var campoNick = Achar<TextBox>("Nick");
+            var light = Achar<CheckBox>("Light");
             bool viuJogo = false, minimizou = false;
             int semJogo = 0;
             var inicio = DateTime.UtcNow;
             abrindo = true;
             campoNick.IsEnabled = false;
+            light.IsEnabled = false;
             botao.Content = "ABRINDO…";
-            Mostrar("Iniciando " + Config.NomeModpack + " via Freesm Launcher…", 1);
+            Mostrar("Abrindo o Cobble Crashers… Na primeira vez os downloads levam alguns minutos.", 1);
 
             var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             t.Tick += (s, e) =>
@@ -166,8 +184,9 @@ namespace AstralLauncher
                 t.Stop();
                 abrindo = false;
                 campoNick.IsEnabled = true;
+                light.IsEnabled = true;
                 botao.Content = "JOGAR";
-                Mostrar("Pronto para entrar no " + Config.NomeModpack + ".", 0);
+                Mostrar("Pronto para jogar Cobble Crashers.", 0);
             };
             t.Start();
         }
@@ -196,6 +215,7 @@ namespace AstralLauncher
             ocupado = true;
             Achar<Button>("Jogar").IsEnabled = false;
             Achar<TextBox>("Nick").IsEnabled = false;
+            Achar<CheckBox>("Light").IsEnabled = false;
 
             var tarefa = new Thread(() =>
             {
@@ -220,6 +240,7 @@ namespace AstralLauncher
                     ocupado = false;
                     Achar<Button>("Jogar").IsEnabled = true;
                     Achar<TextBox>("Nick").IsEnabled = true;
+                    Achar<CheckBox>("Light").IsEnabled = true;
                     if (erro != null) { Mostrar(Explicar(erro), 0); return; }
 
                     var args = "--launch \"" + Config.Instancia + "\"";
@@ -258,13 +279,14 @@ namespace AstralLauncher
             var pacote = File.Exists(ArquivoPacoteMrpack) ? ArquivoPacoteMrpack : File.Exists(ArquivoPacoteZip) ? ArquivoPacoteZip : null;
             if (pacote == null) return;
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-            new Pacote(pacote, Baixar).Sincronizar(Jogo, avisar);
+            var light = File.Exists(EscolhaLight) ? Pacote.LerLight(ListaLight) : null;
+            new Pacote(pacote, Baixar).Sincronizar(Jogo, avisar, light);
         }
 
         static Stream Baixar(string url)
         {
             var r = (HttpWebRequest)WebRequest.Create(url);
-            r.UserAgent = "AstralLauncher/" + Config.Versao;
+            r.UserAgent = "CobbleCrashersLauncher/" + Config.Versao;
             r.Timeout = r.ReadWriteTimeout = 30000;
             return r.GetResponse().GetResponseStream();
         }
