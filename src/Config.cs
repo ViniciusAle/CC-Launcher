@@ -8,7 +8,7 @@ namespace AstralLauncher
         public const string Descricao = "Launcher oficial do servidor Cobble Crashers";
         public const string PastaInstalacao = "CobbleCrashers";
         public const string Exe = "Cobble Crashers.exe";
-        public const string Versao = "1.1.0";
+        public const string Versao = "1.1.1";
 
         // Única instância / modpack gerenciado por padrão no Freesm Launcher
         public const string Instancia = "cobblecrashers";

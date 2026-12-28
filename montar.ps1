@@ -104,7 +104,7 @@ $w.Close()
 & $csc /nologo /codepage:65001 /optimize /target:winexe /out:"$dist\Cobble Crashers.exe" /win32icon:"$r\build\icone.ico" `
     /win32manifest:"$r\src\app.manifest" `
     /resource:"$r\src\Janela.xaml,Janela.xaml" /resource:"$r\src\Estilos.xaml,Estilos.xaml" /lib:"$wpf" `
-    /r:PresentationCore.dll /r:PresentationFramework.dll /r:WindowsBase.dll /r:System.Xaml.dll `
+    /r:PresentationCore.dll /r:PresentationFramework.dll /r:WindowsBase.dll /r:System.Xaml.dll /r:UIAutomationClient.dll /r:UIAutomationTypes.dll `
     /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Web.Extensions.dll /r:Microsoft.CSharp.dll `
     "$r\src\Config.cs" "$r\src\Launcher.cs" "$r\src\Atualizador.cs" "$r\src\Java.cs" "$r\src\Memoria.cs" "$r\src\Contas.cs" "$r\src\Pacote.cs" "$r\src\Instalacao.cs" "$r\src\Visual.cs"
 if ($LASTEXITCODE) { throw 'O Cobble Crashers Launcher não compilou.' }

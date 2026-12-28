@@ -10,6 +10,7 @@ using System.Runtime.Versioning;
 using System.Text;
 using System.Threading;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Threading;
 
@@ -140,7 +141,7 @@ namespace AstralLauncher
             };
 
             Achar<Button>("Atualizar").Click += (s, e) => VerificarAtualizacaoManual();
-            Achar<Button>("Contas").Click += (s, e) => Tentar(() => AbrirFreesm(""));
+            Achar<Button>("Contas").Click += (s, e) => Tentar(() => AbrirContasFreesm());
             Achar<Button>("Pasta").Click += (s, e) => Tentar(() => { Directory.CreateDirectory(Jogo); Process.Start("explorer.exe", "\"" + Jogo + "\""); });
             Achar<Button>("Jogar").Click += (s, e) =>
             {
@@ -606,7 +607,129 @@ namespace AstralLauncher
             catch (IOException) { }
         }
 
-        static void AbrirFreesm(string args)
+        [StructLayout(LayoutKind.Sequential)] struct POINT { public int X, Y; }
+        [DllImport("user32.dll")] static extern bool ScreenToClient(IntPtr hWnd, ref POINT lpPoint);
+        [DllImport("user32.dll")] static extern bool PostMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
+        [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hWnd);
+
+        static void ClicarElemento(IntPtr hwnd, Rect r)
+        {
+            if (hwnd == IntPtr.Zero || r.IsEmpty || r.Width <= 0 || r.Height <= 0) return;
+            var pt = new POINT { X = (int)(r.Left + r.Width / 2), Y = (int)(r.Top + r.Height / 2) };
+            ScreenToClient(hwnd, ref pt);
+            var lParam = (IntPtr)((pt.Y << 16) | (pt.X & 0xFFFF));
+            PostMessage(hwnd, 0x0201, (IntPtr)1, lParam);
+            PostMessage(hwnd, 0x0202, IntPtr.Zero, lParam);
+        }
+
+        static AutomationElement AcharPorNome(AutomationElement raiz, params string[] nomes)
+        {
+            foreach (var nome in nomes)
+            {
+                var el = raiz.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.NameProperty, nome));
+                if (el != null) return el;
+            }
+            return null;
+        }
+
+        static int AcharPidFreesmNosso()
+        {
+            foreach (var p in Process.GetProcessesByName(Config.ProcessoFreesm))
+                using (p)
+                    try { if (p.MainModule.FileName.StartsWith(Raiz, StringComparison.OrdinalIgnoreCase)) return p.Id; }
+                    catch (System.ComponentModel.Win32Exception) { }
+                    catch (InvalidOperationException) { }
+            return 0;
+        }
+
+        /// <summary>Abre o Freesm Launcher e navega automaticamente para a janela Configurações > Contas.</summary>
+        static void AbrirContasFreesm()
+        {
+            int pidExistente = AcharPidFreesmNosso();
+            int pidAlvo = pidExistente;
+            if (pidAlvo == 0)
+            {
+                var proc = AbrirFreesm("");
+                if (proc != null) pidAlvo = proc.Id;
+            }
+            if (pidAlvo == 0) return;
+
+            var t = new Thread(() =>
+            {
+                try { NavegarParaContas(pidAlvo); }
+                catch (Exception) { }
+            });
+            t.IsBackground = true;
+            t.Start();
+        }
+
+        static void NavegarParaContas(int pid)
+        {
+            var sw = Stopwatch.StartNew();
+            AutomationElement mainWin = null;
+            AutomationElement dlg = null;
+
+            while (sw.Elapsed.TotalSeconds < 12 && mainWin == null && dlg == null)
+            {
+                var wins = AutomationElement.RootElement.FindAll(TreeScope.Children, new PropertyCondition(AutomationElement.ProcessIdProperty, pid));
+                foreach (AutomationElement w in wins)
+                {
+                    var aid = w.Current.AutomationId;
+                    if (aid == "Application.PageDialog") { dlg = w; break; }
+                    if (aid == "Application.MainWindow") { mainWin = w; break; }
+                    if (aid == "Application.SetupWizard")
+                    {
+                        var fin = w.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.AutomationIdProperty, "Application.SetupWizard.QWidget.qt_wizard_finish"));
+                        if (fin != null)
+                        {
+                            ClicarElemento(new IntPtr(w.Current.NativeWindowHandle), fin.Current.BoundingRectangle);
+                            Thread.Sleep(500);
+                        }
+                    }
+                }
+                if (mainWin == null && dlg == null) Thread.Sleep(150);
+            }
+
+            if (dlg == null && mainWin != null)
+            {
+                // Verifica se o PageDialog já está aberto como janela filha da MainWindow
+                var filhas = mainWin.FindAll(TreeScope.Children, new PropertyCondition(AutomationElement.AutomationIdProperty, "Application.PageDialog"));
+                if (filhas.Count > 0) dlg = filhas[0];
+            }
+
+            if (dlg == null && mainWin != null)
+            {
+                var cfg = AcharPorNome(mainWin, "Configurações", "Settings");
+                if (cfg != null)
+                {
+                    ClicarElemento(new IntPtr(mainWin.Current.NativeWindowHandle), cfg.Current.BoundingRectangle);
+                    for (int i = 0; i < 35 && dlg == null; i++)
+                    {
+                        Thread.Sleep(120);
+                        var all = AutomationElement.RootElement.FindAll(TreeScope.Children, new PropertyCondition(AutomationElement.ProcessIdProperty, pid));
+                        foreach (AutomationElement w in all)
+                            if (w.Current.AutomationId == "Application.PageDialog") { dlg = w; break; }
+                        if (dlg == null)
+                        {
+                            var filhas = mainWin.FindAll(TreeScope.Children, new PropertyCondition(AutomationElement.AutomationIdProperty, "Application.PageDialog"));
+                            if (filhas.Count > 0) dlg = filhas[0];
+                        }
+                    }
+                }
+            }
+
+            if (dlg == null) return;
+            var contas = AcharPorNome(dlg, "Contas", "Accounts");
+            if (contas != null)
+            {
+                object pat;
+                if (contas.TryGetCurrentPattern(SelectionItemPattern.Pattern, out pat))
+                    ((SelectionItemPattern)pat).Select();
+            }
+            SetForegroundWindow(new IntPtr(dlg.Current.NativeWindowHandle));
+        }
+
+        static Process AbrirFreesm(string args)
         {
             var exe = Path.Combine(Freesm, Config.ExeFreesm);
             if (!File.Exists(exe))
@@ -614,7 +737,7 @@ namespace AstralLauncher
             GarantirAjustesFreesm();
             var i = new ProcessStartInfo(exe, args) { WorkingDirectory = Freesm, UseShellExecute = false };
             i.EnvironmentVariables.Remove(Config.EnvDataDirFreesm);
-            Process.Start(i);
+            return Process.Start(i);
         }
     }
 }
