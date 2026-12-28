@@ -149,7 +149,7 @@ namespace AstralLauncher
                 else Jogar();
             };
 
-            monitor = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            monitor = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
             monitor.Tick += (s, e) => AtualizarEstadoJogo();
             monitor.Start();
             if (JogoAberto(false) || FreesmEscondido)
@@ -383,6 +383,7 @@ namespace AstralLauncher
 
         static void AtualizarEstadoJogo()
         {
+            RenomearJanelasFreesm();
             if (ocupado) return;
 
             bool temJogo = JogoAberto(false);
@@ -411,7 +412,7 @@ namespace AstralLauncher
             }
 
             if (!viuJogo && (FreesmAberto || DateTime.UtcNow - inicioLancamento < TimeSpan.FromSeconds(5))) return;
-            if (viuJogo && !minimizou && FreesmAberto && ++semJogo < 10) return;
+            if (viuJogo && !minimizou && FreesmAberto && ++semJogo < 25) return;
 
             viuJogo = false;
             minimizou = false;
@@ -607,10 +608,43 @@ namespace AstralLauncher
             catch (IOException) { }
         }
 
+        delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
         [StructLayout(LayoutKind.Sequential)] struct POINT { public int X, Y; }
         [DllImport("user32.dll")] static extern bool ScreenToClient(IntPtr hWnd, ref POINT lpPoint);
         [DllImport("user32.dll")] static extern bool PostMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
         [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hWnd);
+        [DllImport("user32.dll")] static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
+        [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowTextLengthW(IntPtr hWnd);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowTextW(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool SetWindowTextW(IntPtr hWnd, string lpString);
+
+        static void RenomearJanelasFreesm()
+        {
+            var pids = new HashSet<uint>();
+            foreach (var p in Process.GetProcessesByName(Config.ProcessoFreesm))
+                using (p)
+                    try { if (p.MainModule.FileName.StartsWith(Raiz, StringComparison.OrdinalIgnoreCase)) pids.Add((uint)p.Id); }
+                    catch (System.ComponentModel.Win32Exception) { }
+                    catch (InvalidOperationException) { }
+            if (pids.Count == 0) return;
+
+            EnumWindows((hWnd, lParam) =>
+            {
+                uint pid;
+                GetWindowThreadProcessId(hWnd, out pid);
+                if (!pids.Contains(pid)) return true;
+                int len = GetWindowTextLengthW(hWnd);
+                if (len <= 0 || len > 512) return true;
+                var sb = new StringBuilder(len + 1);
+                GetWindowTextW(hWnd, sb, sb.Capacity);
+                var atual = sb.ToString();
+                var novo = Config.NormalizarTituloJanela(atual);
+                if (!string.Equals(atual, novo, StringComparison.Ordinal))
+                    SetWindowTextW(hWnd, novo);
+                return true;
+            }, IntPtr.Zero);
+        }
 
         static void ClicarElemento(IntPtr hwnd, Rect r)
         {
@@ -719,6 +753,7 @@ namespace AstralLauncher
             }
 
             if (dlg == null) return;
+            RenomearJanelasFreesm();
             var contas = AcharPorNome(dlg, "Contas", "Accounts");
             if (contas != null)
             {
@@ -727,6 +762,7 @@ namespace AstralLauncher
                     ((SelectionItemPattern)pat).Select();
             }
             SetForegroundWindow(new IntPtr(dlg.Current.NativeWindowHandle));
+            RenomearJanelasFreesm();
         }
 
         static Process AbrirFreesm(string args)

@@ -26,6 +26,7 @@ static class Testes
             TestarJavaConfig();
             TestarMemoriaRam(tmp);
             TestarAtualizadorGitHub(tmp);
+            TestarTituloJanela();
             Console.WriteLine("TODOS OS TESTES PASSARAM.");
             return 0;
         }
@@ -266,5 +267,13 @@ static class Testes
         Assert(r3.TemAtualizacao && r3.Remoto.Versao == "1.1.0", "Deve detectar nova versão no Git");
         atu.BaixarAtualizacao(r3.Remoto, pastaArq, (t, p) => { });
         Assert(Atualizador.CalcularSha256(Path.Combine(pastaArq, "pacote.mrpack")) == sha2, "Modpack deve atualizar para v1.1.0");
+    }
+
+    static void TestarTituloJanela()
+    {
+        Assert(Config.NormalizarTituloJanela("Settings - Freesm Launcher Spruce 3.1.0") == "Configurações - CobbleCrashers", "Deve traduzir Settings e Freesm Launcher");
+        Assert(Config.NormalizarTituloJanela("Freesm Launcher - Freesm Launcher Spruce 3.1.0") == "CobbleCrashers", "Deve evitar nome duplicado");
+        Assert(Config.NormalizarTituloJanela("Freesm Launcher") == "CobbleCrashers", "Deve trocar título principal");
+        Assert(Config.NormalizarTituloJanela("Adicionar conta Microsoft - Freesm Launcher Spruce 3.1.0") == "Adicionar conta Microsoft - CobbleCrashers", "Deve preservar título do diálogo");
     }
 }
