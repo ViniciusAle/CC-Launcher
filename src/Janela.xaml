@@ -71,34 +71,34 @@
             </Border>
           </StackPanel>
 
-          <!-- Controles simples: Nick offline + RAM + Versão Light + Contas + Pasta -->
-          <Grid Grid.Row="1" Grid.Column="0" Margin="0,0,20,0">
+          <!-- Controles simples: Nick offline + RAM + Versão Light + Contas e configurações + Pasta -->
+          <Grid Grid.Row="1" Grid.Column="0" Margin="0,0,18,0">
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="168"/>
+              <ColumnDefinition Width="154"/>
               <ColumnDefinition Width="Auto"/>
               <ColumnDefinition Width="Auto"/>
               <ColumnDefinition Width="Auto"/>
               <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
 
-            <StackPanel Grid.Column="0" Margin="0,0,10,0">
+            <StackPanel Grid.Column="0" Margin="0,0,8,0">
               <TextBlock Style="{StaticResource Rotulo}" Text="NICK OFFLINE (OPCIONAL)" FontSize="10" Margin="2,0,0,4"/>
               <TextBox x:Name="Nick" Style="{StaticResource Campo}" Height="38" MaxLength="16" ToolTip="Digite seu nick para jogar offline, ou deixe vazio para usar sua conta Microsoft / Ely.by."/>
             </StackPanel>
 
-            <StackPanel x:Name="PainelRam" Grid.Column="1" Margin="0,0,10,0">
+            <StackPanel x:Name="PainelRam" Grid.Column="1" Margin="0,0,8,0">
               <TextBlock Style="{StaticResource Rotulo}" Text="MEMÓRIA RAM" FontSize="10" Margin="2,0,0,4"/>
               <Border Background="#CC120B26" BorderBrush="#99C89B3C" BorderThickness="1" CornerRadius="6" Height="38" Padding="2,0">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                   <Button x:Name="RamMenos" Style="{StaticResource PassoRam}" Content="–" ToolTip="Diminuir RAM (-1 GB)"/>
-                  <TextBlock x:Name="RamValor" Text="6 GB" Foreground="#F8F2E4" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13.5" FontWeight="Bold" Width="50" TextAlignment="Center" VerticalAlignment="Center"/>
+                  <TextBlock x:Name="RamValor" Text="6 GB" Foreground="#F8F2E4" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13.5" FontWeight="Bold" Width="46" TextAlignment="Center" VerticalAlignment="Center"/>
                   <Button x:Name="RamMais" Style="{StaticResource PassoRam}" Content="+" ToolTip="Aumentar RAM (+1 GB)"/>
                 </StackPanel>
               </Border>
             </StackPanel>
 
-            <CheckBox x:Name="Light" Grid.Column="2" Style="{StaticResource Marcar}" Content="Versão Light" VerticalAlignment="Bottom" Margin="0,0,10,0" ToolTip="Para PCs mais fracos: desativa o mod Punchy (animações) deixando o jogo mais leve."/>
-            <Button x:Name="Contas" Grid.Column="3" Style="{StaticResource Leve}" Content="Contas" Height="38" VerticalAlignment="Bottom" Margin="0,0,10,0" ToolTip="Abre as contas (Microsoft / Ely.by) e opções do Freesm Launcher."/>
+            <CheckBox x:Name="Light" Grid.Column="2" Style="{StaticResource Marcar}" Content="Versão Light" VerticalAlignment="Bottom" Margin="0,0,8,0" ToolTip="Para PCs mais fracos: desativa o mod Punchy (animações) deixando o jogo mais leve."/>
+            <Button x:Name="Contas" Grid.Column="3" Style="{StaticResource Leve}" Content="Contas e configurações" Height="38" VerticalAlignment="Bottom" Margin="0,0,8,0" ToolTip="Abre as contas (Microsoft / Ely.by) e configurações do Freesm Launcher."/>
             <Button x:Name="Pasta" Grid.Column="4" Style="{StaticResource Leve}" Content="Pasta" Height="38" VerticalAlignment="Bottom" ToolTip="Abre a pasta do modpack Cobble Crashers."/>
           </Grid>
 
