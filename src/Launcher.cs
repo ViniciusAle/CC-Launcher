@@ -24,6 +24,8 @@ namespace AstralLauncher
         static readonly string Raiz = AppDomain.CurrentDomain.BaseDirectory;
         static readonly string Arquivos = Path.Combine(Raiz, "arquivos");
         static readonly string Freesm = Path.Combine(Raiz, Config.PastaFreesm);
+        static readonly string CfgFreesm = Path.Combine(Freesm, Config.ConfigFreesm);
+        static readonly string CfgInstancia = Path.Combine(Freesm, "instances", Config.Instancia, "instance.cfg");
         static readonly string Jogo = Path.Combine(Freesm, "instances", Config.Instancia, "minecraft");
         static readonly string ArquivoPacoteMrpack = Path.Combine(Arquivos, "pacote.mrpack");
         static readonly string ArquivoPacoteZip = Path.Combine(Arquivos, "pacote.zip");
@@ -31,8 +33,13 @@ namespace AstralLauncher
         static readonly string ListaLight = Path.Combine(Arquivos, "light.txt");
         static readonly string EscolhaLight = Path.Combine(Arquivos, "usar-light.txt");
 
+        static readonly HashSet<int> PidsJogo = new HashSet<int>();
         static Window janela;
-        static bool ocupado, abrindo;
+        static DispatcherTimer monitor;
+        static DateTime inicioLancamento = DateTime.MinValue;
+        static bool ocupado, rodando, viuJogo, minimizou;
+        static int semJogo, ramGb, ramMaxGb, ramSistemaGb;
+
         static T Achar<T>(string nome) where T : class { return (T)janela.FindName(nome); }
 
         [STAThread]
@@ -93,6 +100,15 @@ namespace AstralLauncher
             if (File.Exists(ArquivoNick))
                 campoNick.Text = File.ReadAllText(ArquivoNick, Encoding.UTF8).Trim();
 
+            // Configuração direta de RAM do modpack
+            ramSistemaGb = Memoria.TotalSistemaGb();
+            ramMaxGb = Memoria.MaximoSeguroGb(ramSistemaGb);
+            ramGb = Memoria.LerGb(CfgFreesm, ramMaxGb);
+            Achar<StackPanel>("PainelRam").ToolTip = "Memória RAM usada pelo modpack (seu PC tem " + ramSistemaGb + " GB). Recomendado: 4 a 8 GB.";
+            AtualizarRamUi();
+            Achar<Button>("RamMenos").Click += (s, e) => AlterarRam(-1);
+            Achar<Button>("RamMais").Click += (s, e) => AlterarRam(1);
+
             var light = Achar<CheckBox>("Light");
             light.IsChecked = File.Exists(EscolhaLight);
             RoutedEventHandler trocarLight = (s, e) => Tentar(() =>
@@ -115,7 +131,73 @@ namespace AstralLauncher
 
             Achar<Button>("Contas").Click += (s, e) => Tentar(() => AbrirFreesm(""));
             Achar<Button>("Pasta").Click += (s, e) => Tentar(() => { Directory.CreateDirectory(Jogo); Process.Start("explorer.exe", "\"" + Jogo + "\""); });
-            Achar<Button>("Jogar").Click += (s, e) => Jogar();
+            Achar<Button>("Jogar").Click += (s, e) =>
+            {
+                if (rodando) EncerrarJogo();
+                else Jogar();
+            };
+
+            // Monitora continuamente se o jogo já está rodando (inclusive se o launcher for reaberto com o jogo aberto)
+            monitor = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            monitor.Tick += (s, e) => AtualizarEstadoJogo();
+            monitor.Start();
+            if (JogoAberto(false) || FreesmEscondido)
+            {
+                rodando = true;
+                viuJogo = JogoAberto(false);
+                minimizou = true; // já estava aberto antes de abrir o launcher: não minimiza sozinho
+                DefinirModoRodando(true, viuJogo ? "O jogo já está em execução. Use ENCERRAR para forçar o fechamento se travar."
+                                                 : "O jogo está iniciando. Use ENCERRAR se precisar cancelar.");
+            }
+        }
+
+        static void AlterarRam(int delta)
+        {
+            if (ocupado || rodando) return;
+            var novo = Memoria.LimitarGb(ramGb + delta, ramMaxGb);
+            if (novo == ramGb) return;
+            ramGb = novo;
+            Tentar(() => Memoria.SalvarGb(CfgFreesm, CfgInstancia, ramGb, ramMaxGb));
+            AtualizarRamUi();
+            Mostrar("Memória RAM do modpack ajustada para " + ramGb + " GB.", 0);
+        }
+
+        static void AtualizarRamUi()
+        {
+            Achar<TextBlock>("RamValor").Text = ramGb + " GB";
+            bool livre = !ocupado && !rodando;
+            Achar<Button>("RamMenos").IsEnabled = livre && ramGb > Memoria.MinimoGb;
+            Achar<Button>("RamMais").IsEnabled = livre && ramGb < ramMaxGb;
+        }
+
+        static void DefinirControlesLivres(bool livre)
+        {
+            Achar<TextBox>("Nick").IsEnabled = livre;
+            Achar<CheckBox>("Light").IsEnabled = livre;
+            Achar<Button>("RamMenos").IsEnabled = livre && ramGb > Memoria.MinimoGb;
+            Achar<Button>("RamMais").IsEnabled = livre && ramGb < ramMaxGb;
+        }
+
+        static void DefinirModoRodando(bool ativo, string mensagem)
+        {
+            rodando = ativo;
+            var botao = Achar<Button>("Jogar");
+            if (ativo)
+            {
+                botao.Style = (Style)Application.Current.Resources["Encerrar"];
+                botao.Content = "ENCERRAR";
+                botao.ToolTip = "Força o fechamento do Minecraft caso o jogo trave ou dê erro.";
+                DefinirControlesLivres(false);
+                Mostrar(mensagem, 1);
+            }
+            else
+            {
+                botao.Style = (Style)Application.Current.Resources["Jogar"];
+                botao.Content = "JOGAR";
+                botao.ToolTip = null;
+                DefinirControlesLivres(!ocupado);
+                Mostrar(mensagem, 0);
+            }
         }
 
         static bool Aberto(string nome, Func<Process, bool> alem)
@@ -128,17 +210,34 @@ namespace AstralLauncher
             return false;
         }
 
-        static bool JogoAberto(bool comJanela)
+        static List<int> AcharPidsJogo(bool apenasComJanela)
         {
-            var nossos = new HashSet<int>();
-            Aberto(Config.ProcessoFreesm, p => { nossos.Add(p.Id); return false; });
+            var nossosFreesm = new HashSet<int>();
+            Aberto(Config.ProcessoFreesm, p => { nossosFreesm.Add(p.Id); return false; });
+
+            var ativos = new HashSet<int>();
+            var resultado = new List<int>();
             foreach (var p in Process.GetProcessesByName("javaw"))
                 using (p)
-                    try { if (nossos.Contains(Pai(p)) && (!comJanela || p.MainWindowHandle != IntPtr.Zero)) return true; }
+                    try
+                    {
+                        bool ehNosso = PidsJogo.Contains(p.Id)
+                            || nossosFreesm.Contains(Pai(p))
+                            || p.MainModule.FileName.StartsWith(Freesm, StringComparison.OrdinalIgnoreCase);
+                        if (!ehNosso) continue;
+                        ativos.Add(p.Id);
+                        PidsJogo.Add(p.Id);
+                        if (!apenasComJanela || p.MainWindowHandle != IntPtr.Zero)
+                            resultado.Add(p.Id);
+                    }
                     catch (System.ComponentModel.Win32Exception) { }
                     catch (InvalidOperationException) { }
-            return false;
+
+            PidsJogo.RemoveWhere(id => !ativos.Contains(id));
+            return resultado;
         }
+
+        static bool JogoAberto(bool comJanela) { return AcharPidsJogo(comJanela).Count > 0; }
 
         [System.Runtime.InteropServices.DllImport("ntdll.dll")]
         static extern int NtQueryInformationProcess(IntPtr processo, int classe, IntPtr[] info, int tamanho, IntPtr devolvido);
@@ -151,55 +250,85 @@ namespace AstralLauncher
         static bool FreesmAberto { get { return Aberto(Config.ProcessoFreesm, p => true); } }
         static bool FreesmEscondido { get { return Aberto(Config.ProcessoFreesm, p => p.MainWindowHandle == IntPtr.Zero); } }
 
-        static void Acompanhar()
+        static void AtualizarEstadoJogo()
         {
-            var botao = Achar<Button>("Jogar");
-            var campoNick = Achar<TextBox>("Nick");
-            var light = Achar<CheckBox>("Light");
-            bool viuJogo = false, minimizou = false;
-            int semJogo = 0;
-            var inicio = DateTime.UtcNow;
-            abrindo = true;
-            campoNick.IsEnabled = false;
-            light.IsEnabled = false;
-            botao.Content = "ABRINDO…";
-            Mostrar("Abrindo o Cobble Crashers… Na primeira vez os downloads levam alguns minutos.", 1);
+            if (ocupado) return;
 
-            var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-            t.Tick += (s, e) =>
+            bool temJogo = JogoAberto(false);
+            if (!rodando)
             {
-                if (JogoAberto(false))
+                if (temJogo)
                 {
                     viuJogo = true;
-                    semJogo = 0;
-                    if (minimizou || !JogoAberto(true)) return;
                     minimizou = true;
-                    botao.Content = "JOGANDO";
-                    Mostrar("O jogo está aberto. Bom jogo!", 1);
-                    janela.WindowState = WindowState.Minimized;
-                    return;
+                    DefinirModoRodando(true, "O jogo está aberto. Clique em ENCERRAR se precisar forçar o fechamento.");
                 }
-                if (!viuJogo && (FreesmAberto || DateTime.UtcNow - inicio < TimeSpan.FromSeconds(5))) return;
-                if (viuJogo && !minimizou && FreesmAberto && ++semJogo < 10) return;
-                t.Stop();
-                abrindo = false;
-                campoNick.IsEnabled = true;
-                light.IsEnabled = true;
-                botao.Content = "JOGAR";
-                Mostrar("Pronto para jogar Cobble Crashers.", 0);
-            };
-            t.Start();
+                return;
+            }
+
+            if (temJogo)
+            {
+                viuJogo = true;
+                semJogo = 0;
+                if (!minimizou && JogoAberto(true))
+                {
+                    minimizou = true;
+                    Mostrar("O jogo está aberto. Use ENCERRAR caso precise forçar o fechamento.", 1);
+                    janela.WindowState = WindowState.Minimized;
+                }
+                return;
+            }
+
+            // Aguardando o Freesm baixar bibliotecas / abrir o Minecraft
+            if (!viuJogo && (FreesmAberto || DateTime.UtcNow - inicioLancamento < TimeSpan.FromSeconds(5))) return;
+            // O Freesm abre um Java rápido para validar versão antes do jogo em si
+            if (viuJogo && !minimizou && FreesmAberto && ++semJogo < 10) return;
+
+            viuJogo = false;
+            minimizou = false;
+            semJogo = 0;
+            DefinirModoRodando(false, "Pronto para jogar Cobble Crashers.");
+        }
+
+        static void EncerrarJogo()
+        {
+            if (MessageBox.Show(janela, "Deseja forçar o fechamento do Minecraft agora?\n\nUse isso se o jogo travou ou deu erro.",
+                    Config.Nome, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+                return;
+
+            int fechados = 0;
+            foreach (var pid in AcharPidsJogo(false))
+                try { using (var p = Process.GetProcessById(pid)) { p.Kill(); fechados++; } }
+                catch (Exception) { }
+
+            foreach (var p in Process.GetProcessesByName(Config.ProcessoFreesm))
+                using (p)
+                    try
+                    {
+                        if (p.MainModule.FileName.StartsWith(Raiz, StringComparison.OrdinalIgnoreCase))
+                        {
+                            p.Kill();
+                            fechados++;
+                        }
+                    }
+                    catch (Exception) { }
+
+            PidsJogo.Clear();
+            viuJogo = false;
+            minimizou = false;
+            semJogo = 0;
+            DefinirModoRodando(false, fechados > 0 ? "Jogo encerrado com sucesso. Pronto para jogar novamente." : "O jogo já havia sido fechado.");
         }
 
         static void Jogar()
         {
-            if (abrindo)
+            if (JogoAberto(false) || FreesmEscondido)
             {
-                if (JogoAberto(false)) Mostrar("O jogo já está abrindo ou aberto. Aguarde a janela aparecer.", 1);
-                else Tentar(() => { AbrirFreesm(""); Mostrar("Ainda preparando. O andamento está na janela do Freesm.", 1); });
+                viuJogo = JogoAberto(false);
+                minimizou = true;
+                DefinirModoRodando(true, "O jogo já está em execução. Clique em ENCERRAR para forçar o fechamento.");
                 return;
             }
-            if (JogoAberto(false) || FreesmEscondido) { Acompanhar(); return; }
 
             string nick;
             try { nick = Contas.ValidarNick(Achar<TextBox>("Nick").Text); }
@@ -209,13 +338,13 @@ namespace AstralLauncher
             {
                 Directory.CreateDirectory(Arquivos);
                 File.WriteAllText(ArquivoNick, nick, new UTF8Encoding(false));
+                Memoria.SalvarGb(CfgFreesm, CfgInstancia, ramGb, ramMaxGb);
             }
             catch (IOException) { }
 
             ocupado = true;
             Achar<Button>("Jogar").IsEnabled = false;
-            Achar<TextBox>("Nick").IsEnabled = false;
-            Achar<CheckBox>("Light").IsEnabled = false;
+            DefinirControlesLivres(false);
 
             var tarefa = new Thread(() =>
             {
@@ -239,17 +368,20 @@ namespace AstralLauncher
                 {
                     ocupado = false;
                     Achar<Button>("Jogar").IsEnabled = true;
-                    Achar<TextBox>("Nick").IsEnabled = true;
-                    Achar<CheckBox>("Light").IsEnabled = true;
-                    if (erro != null) { Mostrar(Explicar(erro), 0); return; }
+                    if (erro != null) { DefinirControlesLivres(true); Mostrar(Explicar(erro), 0); return; }
 
                     // Não passar --offline: no Freesm, --offline bloqueia o download das bibliotecas do Minecraft/NeoForge.
                     // Com a conta do tipo "Offline" já garantida em accounts.json, --profile usa a conta offline E baixa as bibliotecas normalmente.
                     var args = "--launch \"" + Config.Instancia + "\"";
                     if (nick.Length > 0)
                         args += " --profile \"" + nick + "\"";
-                    if (!Tentar(() => AbrirFreesm(args))) return;
-                    Acompanhar();
+                    if (!Tentar(() => AbrirFreesm(args))) { DefinirControlesLivres(true); return; }
+
+                    inicioLancamento = DateTime.UtcNow;
+                    viuJogo = false;
+                    minimizou = false;
+                    semJogo = 0;
+                    DefinirModoRodando(true, "Abrindo o Cobble Crashers (" + ramGb + " GB RAM)… Clique em ENCERRAR se precisar cancelar.");
                 }));
             });
             tarefa.IsBackground = true;
@@ -303,11 +435,10 @@ namespace AstralLauncher
             }
 
             // Garante em instalações já existentes que o wizard de CurseForge fique desligado e o meta URL funcional seja usado
-            var cfgPath = Path.Combine(Freesm, Config.ConfigFreesm);
-            if (!File.Exists(cfgPath)) return;
+            if (!File.Exists(CfgFreesm)) return;
             try
             {
-                var linhas = File.ReadAllLines(cfgPath, Encoding.UTF8).ToList();
+                var linhas = File.ReadAllLines(CfgFreesm, Encoding.UTF8).ToList();
                 bool mudou = false;
                 var defaults = new Dictionary<string, string>
                 {
@@ -332,7 +463,7 @@ namespace AstralLauncher
                         mudou = true;
                     }
                 }
-                if (mudou) File.WriteAllLines(cfgPath, linhas, new UTF8Encoding(false));
+                if (mudou) File.WriteAllLines(CfgFreesm, linhas, new UTF8Encoding(false));
             }
             catch (IOException) { }
         }

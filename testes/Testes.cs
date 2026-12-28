@@ -24,6 +24,7 @@ static class Testes
             TestarPacoteInstanciaZip(tmp);
             TestarInstalacaoPreservaJogador(tmp);
             TestarJavaConfig();
+            TestarMemoriaRam(tmp);
             Console.WriteLine("TODOS OS TESTES PASSARAM.");
             return 0;
         }
@@ -199,5 +200,22 @@ static class Testes
         Assert(!Java.RespostaBoa("os.arch=amd64\njava.version=17.0.9\n"), "Java 17 deve ser recusado");
         var cfg = Java.Escolher("[General]\nname=Cobble Crashers\n", @"C:\Java21\bin\javaw.exe");
         Assert(cfg.Contains("OverrideJavaLocation=true") && cfg.Contains("C:/Java21/bin/javaw.exe"), "JavaPath deve ser gravado com barras /");
+    }
+
+    static void TestarMemoriaRam(string tmp)
+    {
+        Assert(Memoria.MaximoSeguroGb(8) == 6, "PC de 8 GB deve limitar em 6 GB");
+        Assert(Memoria.MaximoSeguroGb(32) == 16, "PC de 32 GB deve respeitar teto de 16 GB");
+
+        var cfg = Path.Combine(tmp, "freesmlauncher.cfg");
+        var inst = Path.Combine(tmp, "instance.cfg");
+        File.WriteAllText(cfg, "[General]\nMinMemAlloc=1024\nMaxMemAlloc=6144\n");
+        File.WriteAllText(inst, "[General]\nOverrideMemory=true\n");
+
+        Assert(Memoria.LerGb(cfg, 14) == 6, "Deve ler 6 GB de 6144 MB");
+        Memoria.SalvarGb(cfg, inst, 8, 14);
+        Assert(Memoria.LerGb(cfg, 14) == 8, "Deve salvar e reler 8 GB");
+        Assert(File.ReadAllText(cfg).Contains("MaxMemAlloc=8192"), "MaxMemAlloc deve ser 8192 MB");
+        Assert(File.ReadAllText(inst).Contains("OverrideMemory=false"), "Instância deve usar a RAM configurada no launcher");
     }
 }

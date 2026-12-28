@@ -93,6 +93,50 @@
     </Setter>
   </Style>
 
+  <Style x:Key="Encerrar" TargetType="Button">
+    <Setter Property="Foreground" Value="#FFF4F6"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="FontFamily" Value="Palatino Linotype, Cambria, Georgia"/>
+    <Setter Property="FontWeight" Value="Bold"/>
+    <Setter Property="FontSize" Value="24"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="b" CornerRadius="8" BorderBrush="#FF94B2" BorderThickness="1.5">
+            <Border.Background>
+              <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#E63964" Offset="0"/>
+                <GradientStop Color="#B8214B" Offset="0.55"/>
+                <GradientStop Color="#7D1436" Offset="1"/>
+              </LinearGradientBrush>
+            </Border.Background>
+            <Border.Effect>
+              <DropShadowEffect Color="#FF4D7D" BlurRadius="18" ShadowDepth="0" Opacity="0.5"/>
+            </Border.Effect>
+            <Border x:Name="f" Margin="4" CornerRadius="5" BorderBrush="#FFA8C0" BorderThickness="1">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="b" Property="BorderBrush" Value="#FFFFFF"/>
+              <Setter TargetName="f" Property="Background" Value="#28FFFFFF"/>
+            </Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+              <Setter TargetName="b" Property="BorderBrush" Value="#FFFFFF"/>
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+              <Setter TargetName="f" Property="Background" Value="#30000000"/>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter Property="Opacity" Value="0.52"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <Style x:Key="Leve" TargetType="Button">
     <Setter Property="Foreground" Value="#F8F2E4"/>
     <Setter Property="Cursor" Value="Hand"/>
@@ -102,7 +146,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Border x:Name="b" CornerRadius="6" Background="#B8120B26" BorderBrush="#99C89B3C" BorderThickness="1" Padding="13,7">
+          <Border x:Name="b" CornerRadius="6" Background="#B8120B26" BorderBrush="#99C89B3C" BorderThickness="1" Padding="12,7">
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Border>
           <ControlTemplate.Triggers>
@@ -118,6 +162,37 @@
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
               <Setter Property="Opacity" Value="0.48"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style x:Key="PassoRam" TargetType="Button">
+    <Setter Property="Foreground" Value="#F6DE9B"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI"/>
+    <Setter Property="FontSize" Value="16"/>
+    <Setter Property="FontWeight" Value="Bold"/>
+    <Setter Property="Width" Value="30"/>
+    <Setter Property="Height" Value="36"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="b" CornerRadius="5" Background="Transparent">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="b" Property="Background" Value="#4054E1FF"/>
+              <Setter Property="Foreground" Value="#54E1FF"/>
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+              <Setter TargetName="b" Property="Background" Value="#55D86CFF"/>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter Property="Opacity" Value="0.35"/>
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
