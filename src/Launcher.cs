@@ -49,7 +49,7 @@ namespace AstralLauncher
         static DateTime ultimoWriteContas = DateTime.MinValue;
         static string nickOficial = "";
         static string urlUltimoVideo = Config.UrlYoutube;
-        static bool ocupado, rodando, viuJogo, minimizou;
+        static bool ocupado, rodando, viuJogo, minimizou, enviandoLog;
         static int semJogo, ramGb, ramMaxGb, ramSistemaGb;
         static volatile int pidContas;
         static int monitorandoContas;
@@ -159,6 +159,7 @@ namespace AstralLauncher
                 if (rodando) EncerrarJogo();
                 else Jogar();
             };
+            Achar<Button>("CompartilharLog").Click += (s, e) => CompartilharLogJogo();
 
             AplicarVideoYoutube(Midia.LerCacheYoutube(Arquivos));
             CarregarMidiaRemota();
@@ -407,11 +408,13 @@ namespace AstralLauncher
         {
             rodando = ativo;
             var botao = Achar<Button>("Jogar");
+            var btnLog = Achar<Button>("CompartilharLog");
             if (ativo)
             {
                 botao.Style = (Style)Application.Current.Resources["Encerrar"];
                 botao.Content = "ENCERRAR";
                 botao.ToolTip = "Força o fechamento do Minecraft caso o jogo trave ou dê erro.";
+                btnLog.Visibility = Visibility.Visible;
                 DefinirControlesLivres(false);
                 Mostrar(mensagem, 1);
             }
@@ -420,9 +423,61 @@ namespace AstralLauncher
                 botao.Style = (Style)Application.Current.Resources["Jogar"];
                 botao.Content = "JOGAR";
                 botao.ToolTip = null;
+                btnLog.Visibility = Visibility.Collapsed;
                 DefinirControlesLivres(!ocupado);
                 Mostrar(mensagem, 0);
             }
+        }
+
+        static void CompartilharLogJogo()
+        {
+            if (enviandoLog) return;
+            enviandoLog = true;
+            var btn = Achar<Button>("CompartilharLog");
+            var txt = Achar<TextBlock>("TextoCompartilharLog");
+            btn.IsEnabled = false;
+            txt.Text = "Enviando log…";
+            Mostrar("Enviando log do jogo para o mclo.gs…", 1);
+
+            var inicioRef = inicioLancamento;
+            var t = new Thread(() =>
+            {
+                string url = null;
+                Exception erro = null;
+                try
+                {
+                    var conteudo = Logs.ColetarLog(Jogo, Freesm, inicioRef);
+                    url = Logs.EnviarMclogs(conteudo);
+                }
+                catch (Exception e) { erro = e; }
+
+                janela.Dispatcher.BeginInvoke((Action)(() =>
+                {
+                    enviandoLog = false;
+                    btn.IsEnabled = true;
+                    if (erro != null)
+                    {
+                        txt.Text = "Compartilhar log";
+                        Mostrar(Explicar(erro), rodando ? 1 : 0);
+                        return;
+                    }
+
+                    try { Clipboard.SetText(url); } catch (Exception) { }
+                    try { AbrirLink(url); } catch (Exception) { }
+                    txt.Text = "✓ Link copiado!";
+                    Mostrar("Log enviada! Link copiado e aberto no navegador: " + url, rodando ? 1 : 0);
+
+                    var timerVolta = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3.5) };
+                    timerVolta.Tick += (s2, e2) =>
+                    {
+                        timerVolta.Stop();
+                        if (!enviandoLog) txt.Text = "Compartilhar log";
+                    };
+                    timerVolta.Start();
+                }));
+            });
+            t.IsBackground = true;
+            t.Start();
         }
 
         static bool Aberto(string nome, Func<Process, bool> alem)
@@ -682,7 +737,7 @@ namespace AstralLauncher
 
         static string Explicar(Exception e)
         {
-            if (e is ErroPacote || e is ErroConta || e is ErroAtualizacao) return e.Message;
+            if (e is ErroPacote || e is ErroConta || e is ErroAtualizacao || e is ErroLog) return e.Message;
             if (e is WebException) return "Não foi possível conectar ao servidor de arquivos. Verifique sua internet e tente novamente.";
             if (e is UnauthorizedAccessException || e is IOException) return "Não foi possível gravar os arquivos. Feche o Minecraft e tente novamente. (" + e.Message + ")";
             return "Algo deu errado: " + e.Message;

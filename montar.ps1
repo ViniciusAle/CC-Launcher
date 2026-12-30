@@ -112,7 +112,7 @@ $w.Close()
     /resource:"$r\src\Janela.xaml,Janela.xaml" /resource:"$r\src\Estilos.xaml,Estilos.xaml" /lib:"$wpf" `
     /r:PresentationCore.dll /r:PresentationFramework.dll /r:WindowsBase.dll /r:System.Xaml.dll /r:UIAutomationClient.dll /r:UIAutomationTypes.dll `
     /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Web.Extensions.dll /r:System.Xml.dll /r:Microsoft.CSharp.dll `
-    "$r\src\Config.cs" "$r\src\Launcher.cs" "$r\src\Atualizador.cs" "$r\src\Midia.cs" "$r\src\Java.cs" "$r\src\Memoria.cs" "$r\src\Contas.cs" "$r\src\Pacote.cs" "$r\src\Instalacao.cs" "$r\src\Visual.cs"
+    "$r\src\Config.cs" "$r\src\Launcher.cs" "$r\src\Atualizador.cs" "$r\src\Midia.cs" "$r\src\Logs.cs" "$r\src\Java.cs" "$r\src\Memoria.cs" "$r\src\Contas.cs" "$r\src\Pacote.cs" "$r\src\Instalacao.cs" "$r\src\Visual.cs"
 if ($LASTEXITCODE) { throw 'O Cobble Crashers Launcher não compilou.' }
 
 Copy-Item "$r\arte\logo.png" "$dist\arquivos\"

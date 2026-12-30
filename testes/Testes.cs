@@ -29,6 +29,7 @@ static class Testes
             TestarTituloJanela();
             TestarContaOficial(tmp);
             TestarMidia(tmp);
+            TestarLogsMclogs(tmp);
             Console.WriteLine("TODOS OS TESTES PASSARAM.");
             return 0;
         }
@@ -301,5 +302,34 @@ static class Testes
         var salvo = Midia.AtualizarBanner(pasta, url => jpgFake);
         Assert(salvo != null && File.Exists(salvo), "Deve salvar banner válido em cache");
         Assert(Midia.AtualizarBanner(pasta, url => Encoding.UTF8.GetBytes("nao-e-imagem")) == null, "Deve rejeitar resposta que não é imagem");
+    }
+
+    static void TestarLogsMclogs(string tmp)
+    {
+        var jogo = Path.Combine(tmp, "jogo-log");
+        var freesm = Path.Combine(tmp, "freesm-log");
+        Directory.CreateDirectory(Path.Combine(jogo, "logs"));
+        Directory.CreateDirectory(freesm);
+        var latest = Path.Combine(jogo, "logs", "latest.log");
+
+        // Mantém o arquivo aberto para escrita (como o Minecraft faz) e valida leitura compartilhada
+        using (var lockStream = new FileStream(latest, FileMode.Create, FileAccess.Write, FileShare.ReadWrite))
+        {
+            var bytes = Encoding.UTF8.GetBytes("[12:00:00] [main/INFO]: Cobble Crashers iniciado\n");
+            lockStream.Write(bytes, 0, bytes.Length);
+            lockStream.Flush();
+
+            var texto = Logs.ColetarLog(jogo, freesm, DateTime.UtcNow.AddMinutes(-1));
+            Assert(texto.Contains("Cobble Crashers iniciado"), "Deve ler latest.log mesmo aberto pelo Minecraft");
+
+            string enviado = null;
+            var url = Logs.EnviarMclogs(texto, (u, body) =>
+            {
+                enviado = body;
+                return "{\"success\":true,\"id\":\"AbC1234\",\"url\":\"https://mclo.gs/AbC1234\"}";
+            });
+            Assert(url == "https://mclo.gs/AbC1234", "Deve extrair URL retornada pelo mclo.gs");
+            Assert(enviado != null && enviado.Contains("CobbleCrashersLauncher"), "Deve enviar source e content em JSON");
+        }
     }
 }

@@ -277,6 +277,16 @@
           <!-- ÁREA VERDE: Botão JOGAR / ENCERRAR pixel-dourado com Pokébolas sobreposto à borda do banner -->
           <Button x:Name="Jogar" Grid.Row="1" Panel.ZIndex="10" Style="{StaticResource Jogar}" Content="JOGAR"
                   Width="262" Height="74" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,-24,0,0" IsDefault="True"/>
+
+          <!-- Botão Compartilhar log (visível abaixo de ENCERRAR enquanto o jogo estiver rodando) -->
+          <Button x:Name="CompartilharLog" Grid.Row="1" Panel.ZIndex="10" Style="{StaticResource Leve}"
+                  Width="212" Height="34" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,58,0,0"
+                  Visibility="Collapsed" ToolTip="Envia a log atual do jogo para o mclo.gs, abre no navegador e copia o link para enviar ao suporte.">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <TextBlock Text="📋" FontSize="12" Foreground="#F7D36C" Margin="0,0,6,0"/>
+              <TextBlock x:Name="TextoCompartilharLog" Text="Compartilhar log" FontSize="12.5" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
         </Grid>
       </Grid>
     </Border>
