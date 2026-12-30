@@ -67,7 +67,7 @@ namespace AstralLauncher
                 foreach (var e in z.Entries)
                 {
                     var n = e.FullName.Replace('/', '\\');
-                    if (n.EndsWith(@"arquivos\fundo.jpg") || n.EndsWith(@"arquivos\logo.png"))
+                    if (n.EndsWith(@"arquivos\fundo.jpg") || n.EndsWith(@"arquivos\logo.png") || n.EndsWith(@"arquivos\titulo.png"))
                         e.ExtractToFile(Path.Combine(arte, n.Split('\\').Last()), true);
                 }
         }

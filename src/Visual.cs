@@ -33,6 +33,12 @@ namespace AstralLauncher
             var logo = CarregarImagem(Path.Combine(arte, "logo.png"));
             var imgLogo = j.FindName("Logo") as Image;
             if (imgLogo != null) imgLogo.Source = logo;
+
+            var tituloPath = Path.Combine(arte, "titulo.png");
+            var imgTitulo = j.FindName("TituloImg") as Image;
+            if (imgTitulo != null && File.Exists(tituloPath))
+                imgTitulo.Source = CarregarImagem(tituloPath);
+
             j.Icon = logo;
             j.MouseLeftButtonDown += (s, e) =>
             {

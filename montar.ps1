@@ -79,9 +79,15 @@ $logo = [Drawing.Image]::FromFile("$r\arte\logo.png")
 $png = @(foreach ($t in 256, 64, 48, 32, 16) {
     $b = New-Object Drawing.Bitmap $t, $t
     $g = [Drawing.Graphics]::FromImage($b)
-    $g.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
-    $g.SmoothingMode = [Drawing.Drawing2D.SmoothingMode]::AntiAlias
-    $g.PixelOffsetMode = [Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+    if ($t -ge 64) {
+        $g.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::NearestNeighbor
+        $g.PixelOffsetMode = [Drawing.Drawing2D.PixelOffsetMode]::Half
+        $g.SmoothingMode = [Drawing.Drawing2D.SmoothingMode]::None
+    } else {
+        $g.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+        $g.SmoothingMode = [Drawing.Drawing2D.SmoothingMode]::AntiAlias
+        $g.PixelOffsetMode = [Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+    }
     $g.DrawImage($logo, 0, 0, $t, $t)
     $g.Dispose()
     $m = New-Object IO.MemoryStream
@@ -105,11 +111,12 @@ $w.Close()
     /win32manifest:"$r\src\app.manifest" `
     /resource:"$r\src\Janela.xaml,Janela.xaml" /resource:"$r\src\Estilos.xaml,Estilos.xaml" /lib:"$wpf" `
     /r:PresentationCore.dll /r:PresentationFramework.dll /r:WindowsBase.dll /r:System.Xaml.dll /r:UIAutomationClient.dll /r:UIAutomationTypes.dll `
-    /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Web.Extensions.dll /r:System.Xml.dll /r:Microsoft.CSharp.dll `
+    /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Web.Extensions.dll /r:System.Xml.dll /r:Microsoft.CSharp.dll `
     "$r\src\Config.cs" "$r\src\Launcher.cs" "$r\src\Atualizador.cs" "$r\src\Midia.cs" "$r\src\Java.cs" "$r\src\Memoria.cs" "$r\src\Contas.cs" "$r\src\Pacote.cs" "$r\src\Instalacao.cs" "$r\src\Visual.cs"
 if ($LASTEXITCODE) { throw 'O Cobble Crashers Launcher não compilou.' }
 
 Copy-Item "$r\arte\logo.png" "$dist\arquivos\"
+Copy-Item "$r\arte\titulo.png" "$dist\arquivos\"
 if (Test-Path "$r\light.txt") { Copy-Item "$r\light.txt" "$dist\arquivos\" }
 if ($IncluirModpack -and (Test-Path $modpackGit)) {
     Copy-Item $modpackGit "$dist\arquivos\pacote.mrpack"

@@ -762,6 +762,7 @@ namespace AstralLauncher
         [StructLayout(LayoutKind.Sequential)] struct POINT { public int X, Y; }
         [DllImport("user32.dll")] static extern bool ScreenToClient(IntPtr hWnd, ref POINT lpPoint);
         [DllImport("user32.dll")] static extern bool PostMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
+        [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
         [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hWnd);
         [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
         [DllImport("user32.dll")] static extern bool IsWindow(IntPtr hWnd);
@@ -781,6 +782,18 @@ namespace AstralLauncher
         const int SW_HIDE = 0;
         const int SW_SHOW = 5;
         const uint WM_CLOSE = 0x0010;
+        const uint WM_SETICON = 0x0080;
+
+        static System.Drawing.Icon iconeApp;
+        static IntPtr IconeAppHandle()
+        {
+            if (iconeApp == null)
+            {
+                try { iconeApp = System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location); }
+                catch (Exception) { }
+            }
+            return iconeApp != null ? iconeApp.Handle : IntPtr.Zero;
+        }
 
         static void RenomearJanelasFreesm()
         {
@@ -792,6 +805,7 @@ namespace AstralLauncher
                     catch (InvalidOperationException) { }
             if (pids.Count == 0) return;
 
+            var hIcon = IconeAppHandle();
             EnumWindows((hWnd, lParam) =>
             {
                 uint pid;
@@ -805,6 +819,11 @@ namespace AstralLauncher
                 var novo = Config.NormalizarTituloJanela(atual);
                 if (!string.Equals(atual, novo, StringComparison.Ordinal))
                     SetWindowTextW(hWnd, novo);
+                if (hIcon != IntPtr.Zero && IsWindowVisible(hWnd))
+                {
+                    SendMessage(hWnd, WM_SETICON, IntPtr.Zero, hIcon);
+                    SendMessage(hWnd, WM_SETICON, (IntPtr)1, hIcon);
+                }
                 return true;
             }, IntPtr.Zero);
         }
