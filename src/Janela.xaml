@@ -166,11 +166,8 @@
               </Border.Background>
             </Border>
 
-            <!-- Botões flutuantes no topo direito (Pasta, Minimizar, Fechar) -->
+            <!-- Botões flutuantes no topo direito (Minimizar, Fechar) -->
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,14,14,0">
-              <Button x:Name="Pasta" Style="{StaticResource BotaoJanela}" Width="38" Margin="0,0,6,0" AutomationProperties.Name="Abrir pasta do modpack" ToolTip="Abrir pasta do modpack Cobble Crashers">
-                <TextBlock Text="📁" FontSize="13"/>
-              </Button>
               <Button x:Name="Minimizar" Style="{StaticResource BotaoJanela}" Content="–" Margin="0,0,6,0" AutomationProperties.Name="Minimizar"/>
               <Button x:Name="Fechar" Style="{StaticResource BotaoJanela}" Content="×" AutomationProperties.Name="Fechar"/>
             </StackPanel>
@@ -221,10 +218,10 @@
               <TextBlock Text="Desativa o mod Punchy" Foreground="#8C80B3" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="10" Margin="4,4,0,0"/>
             </StackPanel>
 
-            <!-- ÁREA VERMELHA (topo) + ÁREA LARANJA (base) empilhadas à direita -->
+            <!-- ÁREA VERMELHA (topo) + ÁREA LARANJA (Contas e Pasta lado a lado) empilhadas à direita -->
             <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,20,6">
               <!-- ÁREA VERMELHA: Alocação de memória RAM -->
-              <Border x:Name="PainelRam" Width="196" Height="38" Background="#C4140D2B" BorderBrush="#99C89B3C" BorderThickness="1" CornerRadius="7" Padding="10,0,4,0" Margin="0,0,0,8">
+              <Border x:Name="PainelRam" Width="206" Height="38" Background="#C4140D2B" BorderBrush="#99C89B3C" BorderThickness="1" CornerRadius="7" Padding="10,0,4,0" Margin="0,0,0,8">
                 <DockPanel LastChildFill="True">
                   <TextBlock DockPanel.Dock="Left" Text="RAM" Foreground="#C8BFE0" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,8,0"/>
                   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
@@ -235,13 +232,28 @@
                 </DockPanel>
               </Border>
 
-              <!-- ÁREA LARANJA: Botão de Contas -->
-              <Button x:Name="Contas" Style="{StaticResource Leve}" Width="196" Height="38" ToolTip="Abrir janela de Contas (Microsoft / Ely.by / Offline)">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                  <TextBlock Text="👤" FontSize="13" Foreground="#F6DE9B" Margin="0,0,7,0"/>
-                  <TextBlock Text="Contas" VerticalAlignment="Center"/>
-                </StackPanel>
-              </Button>
+              <!-- ÁREA LARANJA: Contas e Abrir Pasta lado a lado -->
+              <Grid Width="206" Height="38">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="8"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <Button x:Name="Contas" Grid.Column="0" Style="{StaticResource Leve}" Padding="6,0" ToolTip="Abrir janela de Contas (Microsoft / Ely.by / Offline)">
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="👤" FontSize="12" Foreground="#F6DE9B" Margin="0,0,5,0"/>
+                    <TextBlock Text="Contas" FontSize="12.5" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Button>
+
+                <Button x:Name="Pasta" Grid.Column="2" Style="{StaticResource Leve}" Padding="6,0" ToolTip="Abrir pasta do modpack Cobble Crashers">
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="📁" FontSize="12" Foreground="#F6DE9B" Margin="0,0,5,0"/>
+                    <TextBlock Text="Pasta" FontSize="12.5" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Button>
+              </Grid>
             </StackPanel>
 
             <!-- Rodapé legal discreto na base do HUD -->

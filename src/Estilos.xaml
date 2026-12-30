@@ -149,10 +149,11 @@
     <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI"/>
     <Setter Property="FontSize" Value="13"/>
     <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="Padding" Value="12,0"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Border x:Name="b" CornerRadius="7" Background="#C4140D2B" BorderBrush="#99C89B3C" BorderThickness="1" Padding="12,0">
+          <Border x:Name="b" CornerRadius="7" Background="#C4140D2B" BorderBrush="#99C89B3C" BorderThickness="1" Padding="{TemplateBinding Padding}">
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Border>
           <ControlTemplate.Triggers>
