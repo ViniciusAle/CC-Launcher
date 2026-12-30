@@ -315,12 +315,30 @@ static class Testes
         // Mantém o arquivo aberto para escrita (como o Minecraft faz) e valida leitura compartilhada
         using (var lockStream = new FileStream(latest, FileMode.Create, FileAccess.Write, FileShare.ReadWrite))
         {
-            var bytes = Encoding.UTF8.GetBytes("[12:00:00] [main/INFO]: Cobble Crashers iniciado\n");
+            var bytes = Encoding.UTF8.GetBytes(
+                "[12:00:00] [main/INFO]: Cobble Crashers iniciado\n" +
+                "[12:00:01] [main/INFO]: Loading C:/Games/libraries/mod.jar\n" +
+                "[12:00:02] [Render thread/INFO]: [System] [CHAT] Bem-vindo! Use /login <senha> para entrar.\n" +
+                "[12:00:03] [Render thread/INFO]: [System] [CHAT] MinhaSenhaDireta99\n" +
+                "[12:00:04] [main/INFO]: Player executed /login SuperSecreta123\n" +
+                "[12:00:05] [main/INFO]: Player executed /l OutraSenha456\n" +
+                "[12:00:06] [main/INFO]: Player executed /register NovaSenha789 NovaSenha789\n" +
+                "[12:00:07] [main/INFO]: Player executed /email jogador@exemplo.com\n" +
+                "[12:00:08] [main/INFO]: --accessToken eyJhbGciOiJSUzI1NiJ9.segredo\n" +
+                "[12:00:09] [main/ERROR]: java.lang.NullPointerException: erro real de mod\n");
             lockStream.Write(bytes, 0, bytes.Length);
             lockStream.Flush();
 
             var texto = Logs.ColetarLog(jogo, freesm, DateTime.UtcNow.AddMinutes(-1));
-            Assert(texto.Contains("Cobble Crashers iniciado"), "Deve ler latest.log mesmo aberto pelo Minecraft");
+            Assert(texto.Contains("Cobble Crashers iniciado"), "Deve manter linhas normais da log");
+            Assert(texto.Contains("C:/Games/libraries/mod.jar"), "Não deve corromper caminhos de arquivos");
+            Assert(texto.Contains("NullPointerException: erro real de mod"), "Deve preservar erros de mods para suporte");
+            Assert(!texto.Contains("SuperSecreta123"), "Deve remover senha de /login");
+            Assert(!texto.Contains("OutraSenha456"), "Deve remover senha de /l");
+            Assert(!texto.Contains("NovaSenha789"), "Deve remover senha de /register");
+            Assert(!texto.Contains("MinhaSenhaDireta99"), "Deve remover senha digitada no chat logo após prompt de auth");
+            Assert(!texto.Contains("jogador@exemplo.com"), "Deve remover e-mail");
+            Assert(!texto.Contains("eyJhbGciOiJSUzI1NiJ9"), "Deve remover accessToken");
 
             string enviado = null;
             var url = Logs.EnviarMclogs(texto, (u, body) =>
