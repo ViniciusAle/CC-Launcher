@@ -143,6 +143,9 @@ namespace AstralLauncher
             };
 
             Achar<Button>("Atualizar").Click += (s, e) => VerificarAtualizacaoManual();
+            Achar<Button>("RedeDiscord").Click += (s, e) => Tentar(() => AbrirLink(Config.UrlDiscord));
+            Achar<Button>("RedeYoutube").Click += (s, e) => Tentar(() => AbrirLink(Config.UrlYoutube));
+            Achar<Button>("RedeInstagram").Click += (s, e) => Tentar(() => AbrirLink(Config.UrlInstagram));
             Achar<Button>("Contas").Click += (s, e) => Tentar(() => AbrirContasFreesm());
             Achar<Button>("Pasta").Click += (s, e) => Tentar(() => { Directory.CreateDirectory(Jogo); Process.Start("explorer.exe", "\"" + Jogo + "\""); });
             Achar<Button>("Jogar").Click += (s, e) =>
@@ -532,6 +535,11 @@ namespace AstralLauncher
         {
             try { a(); return true; }
             catch (Exception e) { Mostrar(Explicar(e), 0); return false; }
+        }
+
+        static void AbrirLink(string url)
+        {
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
         }
 
         static string Explicar(Exception e)

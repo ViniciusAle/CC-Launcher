@@ -169,6 +169,34 @@
     </Setter>
   </Style>
 
+  <Style x:Key="RedeSocial" TargetType="Button">
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="Width" Value="38"/>
+    <Setter Property="Height" Value="38"/>
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="b" CornerRadius="8" Background="#C4120B26" BorderBrush="#99C89B3C" BorderThickness="1">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="b" Property="Background" Value="#EB24164A"/>
+              <Setter TargetName="b" Property="BorderBrush" Value="#54E1FF"/>
+            </Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+              <Setter TargetName="b" Property="BorderBrush" Value="#54E1FF"/>
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+              <Setter TargetName="b" Property="Background" Value="#F0160D30"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <Style x:Key="PassoRam" TargetType="Button">
     <Setter Property="Foreground" Value="#F6DE9B"/>
     <Setter Property="Cursor" Value="Hand"/>

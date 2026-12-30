@@ -10,7 +10,7 @@ namespace AstralLauncher
         public const string Descricao = "Launcher oficial do servidor Cobble Crashers";
         public const string PastaInstalacao = "CobbleCrashers";
         public const string Exe = "Cobble Crashers.exe";
-        public const string Versao = "1.1.3";
+        public const string Versao = "1.1.4";
 
         /// <summary>Substitui referências a Freesm Launcher no título de janelas pelo nome CobbleCrashers.</summary>
         public static string NormalizarTituloJanela(string titulo)
@@ -37,6 +37,11 @@ namespace AstralLauncher
         // Repositório GitHub de onde o launcher verifica e baixa atualizações do .mrpack
         public const string UrlVersaoModpack = "https://raw.githubusercontent.com/ViniciusAle/CC-Launcher/main/modpack/versao.json";
         public const string UrlBaseModpack = "https://raw.githubusercontent.com/ViniciusAle/CC-Launcher/main/modpack/";
+
+        // Redes sociais oficiais do servidor Cobble Crashers
+        public const string UrlDiscord = "https://discord.gg/FKX7Z7MVkN";
+        public const string UrlYoutube = "https://www.youtube.com/@CobbleCrashers";
+        public const string UrlInstagram = "https://www.instagram.com/cobblecrashers/";
 
         // Base Freesm Launcher portátil
         public const string PastaFreesm = "freesm";
