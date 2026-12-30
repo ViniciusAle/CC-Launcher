@@ -1,6 +1,6 @@
 ; Script Inno Setup 6 para o instalador oficial do Cobble Crashers (sem privilégio de administrador)
 #define AppName "Cobble Crashers"
-#define AppVersion "1.2.1"
+#define AppVersion "1.2.2"
 #define AppPublisher "Cobble Crashers"
 #define AppExeName "Cobble Crashers.exe"
 

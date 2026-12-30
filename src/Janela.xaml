@@ -1,272 +1,305 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Cobble Crashers" Width="1080" Height="620" WindowStyle="None" ResizeMode="CanMinimize" AllowsTransparency="True" Background="Transparent"
-        WindowStartupLocation="CenterScreen" TextOptions.TextFormattingMode="Display">
-  <Border CornerRadius="12" BorderBrush="#C89B3C" BorderThickness="1.8" Background="#0D081D" ClipToBounds="True">
-    <Grid>
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="244"/>
-        <ColumnDefinition Width="*"/>
-      </Grid.ColumnDefinitions>
+        WindowStartupLocation="CenterScreen" TextOptions.TextFormattingMode="Display" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <!-- Moldura externa dourada RPG com contorno escuro -->
+  <Border CornerRadius="6" BorderBrush="#26180B" BorderThickness="1.5" Background="#E6BA57" Padding="2" ClipToBounds="True">
+    <Border CornerRadius="4" BorderBrush="#7B4E19" BorderThickness="1" Background="#2C2447" ClipToBounds="True">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="244"/>
+          <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
 
-      <!-- =========================================================================
-           BARRA LATERAL ESQUERDA (HUD): Logo, Redes Sociais, Último Vídeo, Nick, Versão
-           ========================================================================= -->
-      <Border Grid.Column="0" CornerRadius="10,0,0,10" BorderBrush="#55C89B3C" BorderThickness="0,0,1,0">
-        <Border.Background>
-          <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-            <GradientStop Color="#140C2B" Offset="0"/>
-            <GradientStop Color="#0D081E" Offset="0.55"/>
-            <GradientStop Color="#090516" Offset="1"/>
-          </LinearGradientBrush>
-        </Border.Background>
-
-        <Grid Margin="14,16,14,14">
-          <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-          </Grid.RowDefinitions>
-
-          <!-- Identidade do servidor -->
-          <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,14">
-            <Image x:Name="Logo" Width="44" Height="44" RenderOptions.BitmapScalingMode="HighQuality"/>
-            <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
-              <TextBlock x:Name="Titulo" Text="COBBLE CRASHERS" FontFamily="Palatino Linotype, Cambria, Georgia" FontWeight="Bold" FontSize="15.5" Foreground="#F6DE9B"/>
-              <TextBlock x:Name="Subtitulo" Text="1.21.1 • NEOFORGE" Foreground="#54E1FF" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="10" FontWeight="SemiBold" Margin="0,1,0,0"/>
-            </StackPanel>
-          </StackPanel>
-
-          <!-- Redes sociais listadas na lateral -->
-          <StackPanel Grid.Row="1" Margin="0,0,0,12">
-            <TextBlock Style="{StaticResource Rotulo}" Text="REDES DO SERVIDOR" FontSize="9.5" Foreground="#9B8FC0" Margin="2,0,0,6"/>
-
-            <Button x:Name="RedeDiscord" Style="{StaticResource ItemRede}" Margin="0,0,0,6" AutomationProperties.Name="Discord" ToolTip="Entrar no Discord do Cobble Crashers">
-              <DockPanel LastChildFill="True">
-                <Viewbox DockPanel.Dock="Left" Width="17" Height="17" Margin="0,0,10,0">
-                  <Canvas Width="24" Height="24">
-                    <Path Fill="#8EA1FF" Data="M 20.317,4.37 A 19.791,19.791 0 0 0 15.432,2.855 A 0.074,0.074 0 0 0 15.353,2.892 C 15.143,3.267 14.909,3.756 14.745,4.142 A 18.27,18.27 0 0 0 9.258,4.142 A 12.64,12.64 0 0 0 8.641,2.892 A 0.077,0.077 0 0 0 8.562,2.855 A 19.736,19.736 0 0 0 3.677,4.37 A 0.07,0.07 0 0 0 3.645,4.397 C 0.533,9.046 -0.32,13.58 0.099,18.057 A 0.082,0.082 0 0 0 0.13,18.114 A 19.9,19.9 0 0 0 6.123,21.144 A 0.078,0.078 0 0 0 6.207,21.116 C 6.669,20.486 7.081,19.821 7.433,19.122 A 0.076,0.076 0 0 0 7.392,19.016 A 13.107,13.107 0 0 1 5.52,18.124 A 0.077,0.077 0 0 1 5.512,17.996 C 5.638,17.902 5.764,17.804 5.884,17.704 A 0.074,0.074 0 0 1 5.961,17.694 C 9.889,19.487 14.141,19.487 18.023,17.694 A 0.074,0.074 0 0 1 18.101,17.704 C 18.221,17.802 18.347,17.902 18.474,17.996 A 0.077,0.077 0 0 1 18.468,18.123 A 12.299,12.299 0 0 1 16.595,19.015 A 0.077,0.077 0 0 0 16.554,19.122 C 16.914,19.82 17.326,20.484 17.779,21.115 A 0.076,0.076 0 0 0 17.863,21.143 A 19.839,19.839 0 0 0 23.865,18.113 A 0.077,0.077 0 0 0 23.897,18.059 C 24.397,12.882 23.059,8.385 20.348,4.399 A 0.061,0.061 0 0 0 20.317,4.37 Z M 8.02,15.33 C 6.837,15.33 5.863,14.245 5.863,12.911 C 5.863,11.578 6.819,10.492 8.02,10.492 C 9.23,10.492 10.196,11.588 10.177,12.912 C 10.177,14.245 9.221,15.33 8.02,15.33 Z M 15.995,15.33 C 14.812,15.33 13.838,14.245 13.838,12.911 C 13.838,11.578 14.793,10.492 15.995,10.492 C 17.205,10.492 18.171,11.588 18.152,12.912 C 18.152,14.245 17.206,15.33 15.995,15.33 Z"/>
-                  </Canvas>
-                </Viewbox>
-                <TextBlock DockPanel.Dock="Right" Text="↗" Foreground="#8E82B5" FontSize="12" VerticalAlignment="Center"/>
-                <TextBlock Text="Discord" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
-              </DockPanel>
-            </Button>
-
-            <Button x:Name="RedeYoutube" Style="{StaticResource ItemRede}" Margin="0,0,0,6" AutomationProperties.Name="YouTube" ToolTip="Canal do YouTube do Cobble Crashers">
-              <DockPanel LastChildFill="True">
-                <Viewbox DockPanel.Dock="Left" Width="17" Height="17" Margin="0,0,10,0">
-                  <Canvas Width="24" Height="24">
-                    <Path Fill="#FF5C6C" Data="M 23.498,6.186 A 3.016,3.016 0 0 0 21.376,4.05 C 19.505,3.545 12,3.545 12,3.545 C 12,3.545 4.495,3.545 2.623,4.05 A 3.017,3.017 0 0 0 0.501,6.186 C 0,8.07 0,12 0,12 C 0,12 0,15.93 0.501,17.814 A 3.016,3.016 0 0 0 2.623,19.95 C 4.495,20.455 12,20.455 12,20.455 C 12,20.455 19.505,20.455 21.377,19.95 A 3.015,3.015 0 0 0 23.499,17.814 C 24,15.93 24,12 24,12 C 24,12 24,8.07 23.498,6.186 Z M 9.545,15.568 L 9.545,8.432 L 15.818,12 Z"/>
-                  </Canvas>
-                </Viewbox>
-                <TextBlock DockPanel.Dock="Right" Text="↗" Foreground="#8E82B5" FontSize="12" VerticalAlignment="Center"/>
-                <TextBlock Text="YouTube" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
-              </DockPanel>
-            </Button>
-
-            <Button x:Name="RedeInstagram" Style="{StaticResource ItemRede}" AutomationProperties.Name="Instagram" ToolTip="Instagram do Cobble Crashers">
-              <DockPanel LastChildFill="True">
-                <Viewbox DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,10,0">
-                  <Canvas Width="24" Height="24">
-                    <Rectangle Canvas.Left="2.2" Canvas.Top="2.2" Width="19.6" Height="19.6" RadiusX="5.6" RadiusY="5.6" StrokeThickness="2.1">
-                      <Rectangle.Stroke>
-                        <LinearGradientBrush StartPoint="0,1" EndPoint="1,0">
-                          <GradientStop Color="#FEDA75" Offset="0"/>
-                          <GradientStop Color="#FA7E1E" Offset="0.28"/>
-                          <GradientStop Color="#D62976" Offset="0.62"/>
-                          <GradientStop Color="#962FBF" Offset="1"/>
-                        </LinearGradientBrush>
-                      </Rectangle.Stroke>
-                    </Rectangle>
-                    <Ellipse Canvas.Left="7.2" Canvas.Top="7.2" Width="9.6" Height="9.6" StrokeThickness="2.1">
-                      <Ellipse.Stroke>
-                        <LinearGradientBrush StartPoint="0,1" EndPoint="1,0">
-                          <GradientStop Color="#FEDA75" Offset="0"/>
-                          <GradientStop Color="#FA7E1E" Offset="0.32"/>
-                          <GradientStop Color="#D62976" Offset="0.68"/>
-                          <GradientStop Color="#962FBF" Offset="1"/>
-                        </LinearGradientBrush>
-                      </Ellipse.Stroke>
-                    </Ellipse>
-                    <Ellipse Canvas.Left="16.4" Canvas.Top="5.2" Width="2.5" Height="2.5" Fill="#D62976"/>
-                  </Canvas>
-                </Viewbox>
-                <TextBlock DockPanel.Dock="Right" Text="↗" Foreground="#8E82B5" FontSize="12" VerticalAlignment="Center"/>
-                <TextBlock Text="Instagram" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
-              </DockPanel>
-            </Button>
-          </StackPanel>
-
-          <!-- Último vídeo do canal YouTube -->
-          <StackPanel Grid.Row="2" VerticalAlignment="Top">
-            <TextBlock Style="{StaticResource Rotulo}" Text="ÚLTIMO VÍDEO NO YOUTUBE" FontSize="9.5" Foreground="#9B8FC0" Margin="2,0,0,6"/>
-            <Button x:Name="CardUltimoVideo" Style="{StaticResource CardYoutube}" ToolTip="Assistir ao último vídeo do Cobble Crashers no YouTube">
-              <StackPanel>
-                <Border CornerRadius="5" Height="112" Background="#1D123A" ClipToBounds="True">
-                  <Grid>
-                    <Image x:Name="ThumbYoutube" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
-                    <Border Background="#26090518"/>
-                    <!-- Botão play sutil -->
-                    <Border Width="36" Height="26" CornerRadius="7" Background="#D9E62117" HorizontalAlignment="Center" VerticalAlignment="Center">
-                      <TextBlock Text="▶" Foreground="#FFFFFF" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="2,0,0,0"/>
-                    </Border>
-                  </Grid>
-                </Border>
-                <TextBlock x:Name="TituloYoutube" Text="Carregando último vídeo do canal…" Foreground="#F4EEFF" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="11.5" FontWeight="SemiBold" TextWrapping="Wrap" MaxHeight="34" TextTrimming="CharacterEllipsis" Margin="2,7,2,2"/>
-                <TextBlock Text="@CobbleCrashers • Assistir ↗" Foreground="#FF7A86" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="10" FontWeight="SemiBold" Margin="2,0,2,0"/>
-              </StackPanel>
-            </Button>
-          </StackPanel>
-
-          <!-- ÁREA AMARELA: Nick no jogo (bloqueado automaticamente se logar conta oficial) -->
-          <StackPanel Grid.Row="3" Margin="0,10,0,10">
-            <TextBlock x:Name="RotuloNick" Style="{StaticResource Rotulo}" Text="NICK NO JOGO" FontSize="9.5" Margin="2,0,0,4"/>
-            <Grid>
-              <TextBox x:Name="Nick" Style="{StaticResource Campo}" Height="38" MaxLength="16" ToolTip="Digite seu nick para jogar offline. Se fizer login com uma conta oficial em Contas, o nick oficial aparecerá aqui bloqueado."/>
-              <TextBlock x:Name="IconeCadeado" Text="🔒" FontSize="12" Foreground="#54E1FF" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" Visibility="Collapsed" IsHitTestVisible="False"/>
-            </Grid>
-          </StackPanel>
-
-          <!-- ÁREA ROXA: Versão atual do modpack + Botão de atualizar -->
-          <Button x:Name="Atualizar" Grid.Row="4" Style="{StaticResource BotaoVersao}" ToolTip="Clique para verificar ou baixar a versão mais recente do modpack Cobble Crashers no GitHub.">
-            <StackPanel>
-              <TextBlock x:Name="VersaoTexto" Text="Cobble Crashers" Foreground="#F6DE9B" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
-              <TextBlock x:Name="AtualizarSub" Text="↻ Verificar atualização" Foreground="#B59DFF" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="10.5" FontWeight="SemiBold" Margin="0,1,0,0"/>
-            </StackPanel>
-          </Button>
-        </Grid>
-      </Border>
-
-      <!-- =========================================================================
-           COLUNA DIREITA: Banner dinâmico do GitHub (Branco) + HUD Inferior (Cinza)
-           ========================================================================= -->
-      <Grid Grid.Column="1">
-        <Grid.RowDefinitions>
-          <RowDefinition Height="*"/>
-          <RowDefinition Height="120"/>
-        </Grid.RowDefinitions>
-
-        <!-- ÁREA BRANCA: Imagem principal buscada sempre no GitHub (arte/banner.jpg) -->
-        <Border Grid.Row="0" CornerRadius="0,10,0,0" ClipToBounds="True">
-          <Border.Background>
-            <ImageBrush x:Name="Fundo" Stretch="UniformToFill"/>
-          </Border.Background>
-          <Grid>
-            <!-- Sombra sutil no topo direito para botões de janela e na base para status/progresso -->
-            <Border>
-              <Border.Background>
-                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                  <GradientStop Color="#660B0718" Offset="0"/>
-                  <GradientStop Color="#000B0718" Offset="0.18"/>
-                  <GradientStop Color="#000B0718" Offset="0.72"/>
-                  <GradientStop Color="#CC0B0718" Offset="1"/>
-                </LinearGradientBrush>
-              </Border.Background>
-            </Border>
-
-            <!-- Botões flutuantes no topo direito (Minimizar, Fechar) -->
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,14,14,0">
-              <Button x:Name="Minimizar" Style="{StaticResource BotaoJanela}" Content="–" Margin="0,0,6,0" AutomationProperties.Name="Minimizar"/>
-              <Button x:Name="Fechar" Style="{StaticResource BotaoJanela}" Content="×" AutomationProperties.Name="Fechar"/>
-            </StackPanel>
-
-            <!-- Barra fina de estado e progresso na base do banner -->
-            <StackPanel VerticalAlignment="Bottom" Margin="20,0,20,30">
-              <TextBlock x:Name="Estado" Style="{StaticResource Texto}" FontSize="12.5" Text="Pronto para jogar Cobble Crashers." TextTrimming="CharacterEllipsis" Margin="0,0,0,6">
-                <TextBlock.Effect>
-                  <DropShadowEffect Color="#000000" BlurRadius="8" ShadowDepth="0" Opacity="0.95"/>
-                </TextBlock.Effect>
-              </TextBlock>
-              <Border Background="#CC080514" BorderBrush="#66C89B3C" BorderThickness="1" CornerRadius="3" Height="6">
-                <Grid x:Name="Trilho">
-                  <Border x:Name="Barra" HorizontalAlignment="Left" Width="0" CornerRadius="2">
-                    <Border.Background>
-                      <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                        <GradientStop Color="#54E1FF" Offset="0"/>
-                        <GradientStop Color="#9B6BFF" Offset="0.55"/>
-                        <GradientStop Color="#D86CFF" Offset="1"/>
-                      </LinearGradientBrush>
-                    </Border.Background>
-                  </Border>
-                </Grid>
-              </Border>
-            </StackPanel>
-          </Grid>
-        </Border>
-
-        <!-- HUD INFERIOR (CINZA): Azul (Versão Leve) | Verde (JOGAR/ENCERRAR) | Vermelho (RAM) + Laranja (Contas) -->
-        <Border Grid.Row="1" CornerRadius="0,0,10,0" BorderBrush="#55C89B3C" BorderThickness="0,1,0,0">
+        <!-- =========================================================================
+             BARRA LATERAL ESQUERDA (HUD RPG INDIGO): Moldura dourada + cantos ornados
+             ========================================================================= -->
+        <Border Grid.Column="0" BorderBrush="#E6BA57" BorderThickness="0,0,2,0">
           <Border.Background>
             <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-              <GradientStop Color="#140C2A" Offset="0"/>
-              <GradientStop Color="#0A0618" Offset="1"/>
+              <GradientStop Color="#362D57" Offset="0"/>
+              <GradientStop Color="#2F274D" Offset="0.55"/>
+              <GradientStop Color="#282143" Offset="1"/>
             </LinearGradientBrush>
           </Border.Background>
 
           <Grid>
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*"/>
-              <ColumnDefinition Width="Auto"/>
-              <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
+            <!-- Borda interna sutil de profundidade -->
+            <Border BorderBrush="#554A7C" BorderThickness="1" Margin="1" IsHitTestVisible="False"/>
 
-            <!-- ÁREA AZUL: Versão Leve -->
-            <StackPanel Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="20,0,0,12">
-              <CheckBox x:Name="Light" Style="{StaticResource Marcar}" Content="Versão Leve" ToolTip="Para PCs mais fracos: desativa o mod Punchy (animações) deixando o jogo mais leve."/>
-              <TextBlock Text="Desativa o mod Punchy" Foreground="#8C80B3" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="10" Margin="4,4,0,0"/>
-            </StackPanel>
+            <!-- 4 Ornamentos dourados nos cantos da barra lateral -->
+            <ContentControl ContentTemplate="{StaticResource OrnamentoCanto}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="2,2,0,0" IsHitTestVisible="False"/>
+            <ContentControl ContentTemplate="{StaticResource OrnamentoCanto}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,2,2,0" IsHitTestVisible="False"/>
+            <ContentControl ContentTemplate="{StaticResource OrnamentoCanto}" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="2,0,0,2" IsHitTestVisible="False"/>
+            <ContentControl ContentTemplate="{StaticResource OrnamentoCanto}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,2,2" IsHitTestVisible="False"/>
 
-            <!-- ÁREA VERMELHA (topo) + ÁREA LARANJA (Contas e Pasta lado a lado) empilhadas à direita -->
-            <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,20,6">
-              <!-- ÁREA VERMELHA: Alocação de memória RAM -->
-              <Border x:Name="PainelRam" Width="206" Height="38" Background="#C4140D2B" BorderBrush="#99C89B3C" BorderThickness="1" CornerRadius="7" Padding="10,0,4,0" Margin="0,0,0,8">
-                <DockPanel LastChildFill="True">
-                  <TextBlock DockPanel.Dock="Left" Text="RAM" Foreground="#C8BFE0" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <Button x:Name="RamMenos" Style="{StaticResource PassoRam}" Content="–" ToolTip="Diminuir RAM (-1 GB)"/>
-                    <TextBlock x:Name="RamValor" Text="6 GB" Foreground="#F8F2E4" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13.5" FontWeight="Bold" Width="46" TextAlignment="Center" VerticalAlignment="Center"/>
-                    <Button x:Name="RamMais" Style="{StaticResource PassoRam}" Content="+" ToolTip="Aumentar RAM (+1 GB)"/>
-                  </StackPanel>
-                </DockPanel>
-              </Border>
+            <Grid Margin="14,16,14,14">
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+              </Grid.RowDefinitions>
 
-              <!-- ÁREA LARANJA: Contas e Abrir Pasta lado a lado -->
-              <Grid Width="206" Height="38">
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="*"/>
-                  <ColumnDefinition Width="8"/>
-                  <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
+              <!-- Identidade do servidor -->
+              <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2,0,12">
+                <Border Width="46" Height="46" CornerRadius="23" BorderBrush="#E6BA57" BorderThickness="1.5" Background="#1D1634">
+                  <Image x:Name="Logo" Width="40" Height="40" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Border>
+                <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                  <TextBlock x:Name="Titulo" Text="COBBLE CRASHERS" FontFamily="Trebuchet MS, Segoe UI, Arial" FontWeight="ExtraBold" FontSize="15.5" Foreground="#FAD77A">
+                    <TextBlock.Effect>
+                      <DropShadowEffect Color="#160F29" BlurRadius="2" ShadowDepth="1.5" Direction="270" Opacity="1"/>
+                    </TextBlock.Effect>
+                  </TextBlock>
+                  <TextBlock x:Name="Subtitulo" Text="1.21.1 • NEOFORGE" Foreground="#74DCFF" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="10" FontWeight="Bold" Margin="0,1,0,0"/>
+                </StackPanel>
+              </StackPanel>
 
-                <Button x:Name="Contas" Grid.Column="0" Style="{StaticResource Leve}" Padding="6,0" ToolTip="Abrir janela de Contas (Microsoft / Ely.by / Offline)">
-                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="👤" FontSize="12" Foreground="#F6DE9B" Margin="0,0,5,0"/>
-                    <TextBlock Text="Contas" FontSize="12.5" VerticalAlignment="Center"/>
-                  </StackPanel>
+              <!-- Redes sociais listadas na lateral -->
+              <StackPanel Grid.Row="1" Margin="0,0,0,12">
+                <Border Height="1" Background="#4D4273" Margin="0,0,0,8"/>
+                <TextBlock Style="{StaticResource Rotulo}" Text="REDES DO SERVIDOR" FontSize="9.5" Foreground="#BFB6DF" Margin="2,0,0,6"/>
+
+                <Button x:Name="RedeDiscord" Style="{StaticResource ItemRede}" Margin="0,0,0,6" AutomationProperties.Name="Discord" ToolTip="Entrar no Discord do Cobble Crashers">
+                  <DockPanel LastChildFill="True">
+                    <Viewbox DockPanel.Dock="Left" Width="17" Height="17" Margin="0,0,10,0">
+                      <Canvas Width="24" Height="24">
+                        <Path Fill="#8FA4FF" Data="M 20.317,4.37 A 19.791,19.791 0 0 0 15.432,2.855 A 0.074,0.074 0 0 0 15.353,2.892 C 15.143,3.267 14.909,3.756 14.745,4.142 A 18.27,18.27 0 0 0 9.258,4.142 A 12.64,12.64 0 0 0 8.641,2.892 A 0.077,0.077 0 0 0 8.562,2.855 A 19.736,19.736 0 0 0 3.677,4.37 A 0.07,0.07 0 0 0 3.645,4.397 C 0.533,9.046 -0.32,13.58 0.099,18.057 A 0.082,0.082 0 0 0 0.13,18.114 A 19.9,19.9 0 0 0 6.123,21.144 A 0.078,0.078 0 0 0 6.207,21.116 C 6.669,20.486 7.081,19.821 7.433,19.122 A 0.076,0.076 0 0 0 7.392,19.016 A 13.107,13.107 0 0 1 5.52,18.124 A 0.077,0.077 0 0 1 5.512,17.996 C 5.638,17.902 5.764,17.804 5.884,17.704 A 0.074,0.074 0 0 1 5.961,17.694 C 9.889,19.487 14.141,19.487 18.023,17.694 A 0.074,0.074 0 0 1 18.101,17.704 C 18.221,17.802 18.347,17.902 18.474,17.996 A 0.077,0.077 0 0 1 18.468,18.123 A 12.299,12.299 0 0 1 16.595,19.015 A 0.077,0.077 0 0 0 16.554,19.122 C 16.914,19.82 17.326,20.484 17.779,21.115 A 0.076,0.076 0 0 0 17.863,21.143 A 19.839,19.839 0 0 0 23.865,18.113 A 0.077,0.077 0 0 0 23.897,18.059 C 24.397,12.882 23.059,8.385 20.348,4.399 A 0.061,0.061 0 0 0 20.317,4.37 Z M 8.02,15.33 C 6.837,15.33 5.863,14.245 5.863,12.911 C 5.863,11.578 6.819,10.492 8.02,10.492 C 9.23,10.492 10.196,11.588 10.177,12.912 C 10.177,14.245 9.221,15.33 8.02,15.33 Z M 15.995,15.33 C 14.812,15.33 13.838,14.245 13.838,12.911 C 13.838,11.578 14.793,10.492 15.995,10.492 C 17.205,10.492 18.171,11.588 18.152,12.912 C 18.152,14.245 17.206,15.33 15.995,15.33 Z"/>
+                      </Canvas>
+                    </Viewbox>
+                    <TextBlock DockPanel.Dock="Right" Text="↗" Foreground="#B5ACDA" FontSize="12" VerticalAlignment="Center"/>
+                    <TextBlock Text="Discord" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                  </DockPanel>
                 </Button>
 
-                <Button x:Name="Pasta" Grid.Column="2" Style="{StaticResource Leve}" Padding="6,0" ToolTip="Abrir pasta do modpack Cobble Crashers">
-                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="📁" FontSize="12" Foreground="#F6DE9B" Margin="0,0,5,0"/>
-                    <TextBlock Text="Pasta" FontSize="12.5" VerticalAlignment="Center"/>
+                <Button x:Name="RedeYoutube" Style="{StaticResource ItemRede}" Margin="0,0,0,6" AutomationProperties.Name="YouTube" ToolTip="Canal do YouTube do Cobble Crashers">
+                  <DockPanel LastChildFill="True">
+                    <Viewbox DockPanel.Dock="Left" Width="17" Height="17" Margin="0,0,10,0">
+                      <Canvas Width="24" Height="24">
+                        <Path Fill="#FF4E5B" Data="M 23.498,6.186 A 3.016,3.016 0 0 0 21.376,4.05 C 19.505,3.545 12,3.545 12,3.545 C 12,3.545 4.495,3.545 2.623,4.05 A 3.017,3.017 0 0 0 0.501,6.186 C 0,8.07 0,12 0,12 C 0,12 0,15.93 0.501,17.814 A 3.016,3.016 0 0 0 2.623,19.95 C 4.495,20.455 12,20.455 12,20.455 C 12,20.455 19.505,20.455 21.377,19.95 A 3.015,3.015 0 0 0 23.499,17.814 C 24,15.93 24,12 24,12 C 24,12 24,8.07 23.498,6.186 Z M 9.545,15.568 L 9.545,8.432 L 15.818,12 Z"/>
+                      </Canvas>
+                    </Viewbox>
+                    <TextBlock DockPanel.Dock="Right" Text="↗" Foreground="#B5ACDA" FontSize="12" VerticalAlignment="Center"/>
+                    <TextBlock Text="YouTube" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                  </DockPanel>
+                </Button>
+
+                <Button x:Name="RedeInstagram" Style="{StaticResource ItemRede}" AutomationProperties.Name="Instagram" ToolTip="Instagram do Cobble Crashers">
+                  <DockPanel LastChildFill="True">
+                    <Viewbox DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,10,0">
+                      <Canvas Width="24" Height="24">
+                        <Rectangle Canvas.Left="2.2" Canvas.Top="2.2" Width="19.6" Height="19.6" RadiusX="5.6" RadiusY="5.6" StrokeThickness="2.1">
+                          <Rectangle.Stroke>
+                            <LinearGradientBrush StartPoint="0,1" EndPoint="1,0">
+                              <GradientStop Color="#FEDA75" Offset="0"/>
+                              <GradientStop Color="#FA7E1E" Offset="0.28"/>
+                              <GradientStop Color="#D62976" Offset="0.62"/>
+                              <GradientStop Color="#962FBF" Offset="1"/>
+                            </LinearGradientBrush>
+                          </Rectangle.Stroke>
+                        </Rectangle>
+                        <Ellipse Canvas.Left="7.2" Canvas.Top="7.2" Width="9.6" Height="9.6" StrokeThickness="2.1">
+                          <Ellipse.Stroke>
+                            <LinearGradientBrush StartPoint="0,1" EndPoint="1,0">
+                              <GradientStop Color="#FEDA75" Offset="0"/>
+                              <GradientStop Color="#FA7E1E" Offset="0.32"/>
+                              <GradientStop Color="#D62976" Offset="0.68"/>
+                              <GradientStop Color="#962FBF" Offset="1"/>
+                            </LinearGradientBrush>
+                          </Ellipse.Stroke>
+                        </Ellipse>
+                        <Ellipse Canvas.Left="16.4" Canvas.Top="5.2" Width="2.5" Height="2.5" Fill="#D62976"/>
+                      </Canvas>
+                    </Viewbox>
+                    <TextBlock DockPanel.Dock="Right" Text="↗" Foreground="#B5ACDA" FontSize="12" VerticalAlignment="Center"/>
+                    <TextBlock Text="Instagram" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                  </DockPanel>
+                </Button>
+              </StackPanel>
+
+              <!-- Último vídeo do canal YouTube -->
+              <StackPanel Grid.Row="2" VerticalAlignment="Top">
+                <TextBlock Style="{StaticResource Rotulo}" Text="ÚLTIMO VÍDEO NO YOUTUBE" FontSize="9.5" Foreground="#BFB6DF" Margin="2,0,0,6"/>
+                <Button x:Name="CardUltimoVideo" Style="{StaticResource CardYoutube}" ToolTip="Assistir ao último vídeo do Cobble Crashers no YouTube">
+                  <StackPanel>
+                    <Border CornerRadius="3" Height="110" Background="#1D1636" BorderBrush="#231B3E" BorderThickness="1" ClipToBounds="True">
+                      <Grid>
+                        <Image x:Name="ThumbYoutube" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                        <Border Background="#1F090518"/>
+                        <Border Width="36" Height="26" CornerRadius="6" Background="#E6E62117" HorizontalAlignment="Center" VerticalAlignment="Center">
+                          <TextBlock Text="▶" Foreground="#FFFFFF" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="2,0,0,0"/>
+                        </Border>
+                      </Grid>
+                    </Border>
+                    <TextBlock x:Name="TituloYoutube" Text="Carregando último vídeo do canal…" Foreground="#F6F2FF" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="11.5" FontWeight="SemiBold" TextWrapping="Wrap" MaxHeight="34" TextTrimming="CharacterEllipsis" Margin="2,7,2,2"/>
+                    <TextBlock Text="@CobbleCrashers • Assistir ↗" Foreground="#FF8C97" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="10" FontWeight="SemiBold" Margin="2,0,2,0"/>
                   </StackPanel>
                 </Button>
-              </Grid>
-            </StackPanel>
+              </StackPanel>
 
-            <!-- Rodapé legal discreto na base do HUD -->
-            <TextBlock Grid.ColumnSpan="3" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="20,0,220,5"
-                       Foreground="#6E6390" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="9.5" TextTrimming="CharacterEllipsis"
-                       Text="NÃO É UM PRODUTO OFICIAL DO MINECRAFT. Baseado no Freesm Launcher (GPL-3.0)."/>
+              <!-- ÁREA AMARELA: Nick no jogo (bloqueado automaticamente se logar conta oficial) -->
+              <StackPanel Grid.Row="3" Margin="0,8,0,10">
+                <Border Height="1" Background="#4D4273" Margin="0,0,0,8"/>
+                <TextBlock x:Name="RotuloNick" Style="{StaticResource Rotulo}" Text="NICK NO JOGO" FontSize="9.5" Margin="2,0,0,4"/>
+                <Grid>
+                  <TextBox x:Name="Nick" Style="{StaticResource Campo}" Height="38" MaxLength="16" ToolTip="Digite seu nick para jogar offline. Se fizer login com uma conta oficial em Contas, o nick oficial aparecerá aqui bloqueado."/>
+                  <TextBlock x:Name="IconeCadeado" Text="🔒" FontSize="12" Foreground="#69D9FF" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" Visibility="Collapsed" IsHitTestVisible="False"/>
+                </Grid>
+              </StackPanel>
+
+              <!-- ÁREA ROXA: Versão atual do modpack + Botão de atualizar -->
+              <Button x:Name="Atualizar" Grid.Row="4" Style="{StaticResource BotaoVersao}" ToolTip="Clique para verificar ou baixar a versão mais recente do modpack Cobble Crashers no GitHub.">
+                <StackPanel>
+                  <TextBlock x:Name="VersaoTexto" Text="Cobble Crashers" Foreground="#FBE399" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock x:Name="AtualizarSub" Text="↻ Verificar atualização" Foreground="#D4CCE8" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="10.5" FontWeight="SemiBold" Margin="0,1,0,0"/>
+                </StackPanel>
+              </Button>
+            </Grid>
           </Grid>
         </Border>
 
-        <!-- ÁREA VERDE: Botão JOGAR / ENCERRAR centralizado e sobreposto à borda inferior do banner (igual ao esquema) -->
-        <Button x:Name="Jogar" Grid.Row="1" Panel.ZIndex="10" Style="{StaticResource Jogar}" Content="JOGAR"
-                Width="248" Height="74" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,-24,0,0" IsDefault="True"/>
+        <!-- =========================================================================
+             COLUNA DIREITA: Banner dinâmico do GitHub + HUD Inferior RPG Indigo
+             ========================================================================= -->
+        <Grid Grid.Column="1">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="122"/>
+          </Grid.RowDefinitions>
+
+          <!-- ÁREA BRANCA: Imagem principal buscada sempre no GitHub (arte/banner.jpg) -->
+          <Border Grid.Row="0" ClipToBounds="True">
+            <Border.Background>
+              <ImageBrush x:Name="Fundo" Stretch="UniformToFill"/>
+            </Border.Background>
+            <Grid>
+              <!-- Sombra sutil no topo direito e na base do banner -->
+              <Border>
+                <Border.Background>
+                  <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#4D110A26" Offset="0"/>
+                    <GradientStop Color="#00110A26" Offset="0.18"/>
+                    <GradientStop Color="#00110A26" Offset="0.72"/>
+                    <GradientStop Color="#D916102B" Offset="1"/>
+                  </LinearGradientBrush>
+                </Border.Background>
+              </Border>
+
+              <!-- Botões flutuantes no topo direito (Minimizar, Fechar) -->
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,14,14,0">
+                <Button x:Name="Minimizar" Style="{StaticResource BotaoJanela}" Content="–" Margin="0,0,7,0" AutomationProperties.Name="Minimizar"/>
+                <Button x:Name="Fechar" Style="{StaticResource BotaoJanela}" Content="×" AutomationProperties.Name="Fechar"/>
+              </StackPanel>
+
+              <!-- Barra de estado e progresso estilo RPG (carmesim-magenta -> dourado) -->
+              <StackPanel VerticalAlignment="Bottom" Margin="20,0,20,26">
+                <TextBlock x:Name="Estado" Style="{StaticResource Texto}" FontSize="12.5" Text="Pronto para jogar Cobble Crashers." TextTrimming="CharacterEllipsis" Margin="0,0,0,6">
+                  <TextBlock.Effect>
+                    <DropShadowEffect Color="#0E081F" BlurRadius="6" ShadowDepth="1" Opacity="0.95"/>
+                  </TextBlock.Effect>
+                </TextBlock>
+                <Border Background="#CC20183A" BorderBrush="#8E84B5" BorderThickness="1.2" CornerRadius="4" Height="8" Padding="1">
+                  <Grid x:Name="Trilho">
+                    <Border x:Name="Barra" HorizontalAlignment="Left" Width="0" CornerRadius="2">
+                      <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                          <GradientStop Color="#A83A7E" Offset="0"/>
+                          <GradientStop Color="#DF6C7D" Offset="0.55"/>
+                          <GradientStop Color="#F6D57C" Offset="1"/>
+                        </LinearGradientBrush>
+                      </Border.Background>
+                    </Border>
+                  </Grid>
+                </Border>
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <!-- HUD INFERIOR RPG INDIGO com moldura dourada e ornamentos nos cantos -->
+          <Border Grid.Row="1" BorderBrush="#E6BA57" BorderThickness="0,2,0,0">
+            <Border.Background>
+              <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#362D57" Offset="0"/>
+                <GradientStop Color="#2B2348" Offset="1"/>
+              </LinearGradientBrush>
+            </Border.Background>
+
+            <Grid>
+              <Border BorderBrush="#554A7C" BorderThickness="1" Margin="1" IsHitTestVisible="False"/>
+
+              <!-- 4 Ornamentos dourados nos cantos do HUD inferior -->
+              <ContentControl ContentTemplate="{StaticResource OrnamentoCanto}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="2,2,0,0" IsHitTestVisible="False"/>
+              <ContentControl ContentTemplate="{StaticResource OrnamentoCanto}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,2,2,0" IsHitTestVisible="False"/>
+              <ContentControl ContentTemplate="{StaticResource OrnamentoCanto}" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="2,0,0,2" IsHitTestVisible="False"/>
+              <ContentControl ContentTemplate="{StaticResource OrnamentoCanto}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,2,2" IsHitTestVisible="False"/>
+
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="Auto"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- ÁREA AZUL: Versão Leve -->
+                <StackPanel Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="22,0,0,12">
+                  <CheckBox x:Name="Light" Style="{StaticResource Marcar}" Content="Versão Leve" ToolTip="Para PCs mais fracos: desativa o mod Punchy (animações) deixando o jogo mais leve."/>
+                  <TextBlock Text="Desativa o mod Punchy" Foreground="#B5ACDA" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="10" Margin="4,4,0,0"/>
+                </StackPanel>
+
+                <!-- ÁREA VERMELHA (RAM) + ÁREA LARANJA (Contas e Pasta lado a lado) -->
+                <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,22,4">
+                  <!-- ÁREA VERMELHA: Alocação de memória RAM -->
+                  <Border CornerRadius="5" Background="#1A142E" Padding="1" Margin="0,0,0,7">
+                    <Border x:Name="PainelRam" Width="206" Height="36" Background="#3B335C" BorderBrush="#9C92C2" BorderThickness="1.3" CornerRadius="4" Padding="10,0,6,0">
+                      <DockPanel LastChildFill="True">
+                        <TextBlock DockPanel.Dock="Left" Text="RAM" Foreground="#E2DCF5" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="11.5" FontWeight="Bold" VerticalAlignment="Center"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                          <Button x:Name="RamMenos" Style="{StaticResource PassoRam}" Content="–" ToolTip="Diminuir RAM (-1 GB)"/>
+                          <TextBlock x:Name="RamValor" Text="6 GB" Foreground="#FFFFFF" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13.5" FontWeight="Bold" Width="50" TextAlignment="Center" VerticalAlignment="Center"/>
+                          <Button x:Name="RamMais" Style="{StaticResource PassoRam}" Content="+" ToolTip="Aumentar RAM (+1 GB)"/>
+                        </StackPanel>
+                      </DockPanel>
+                    </Border>
+                  </Border>
+
+                  <!-- ÁREA LARANJA: Contas e Abrir Pasta lado a lado -->
+                  <Grid Width="208" Height="38">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="7"/>
+                      <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Button x:Name="Contas" Grid.Column="0" Style="{StaticResource Leve}" Padding="6,0" ToolTip="Abrir janela de Contas (Microsoft / Ely.by / Offline)">
+                      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="👤" FontSize="12" Foreground="#F7D36C" Margin="0,0,5,0"/>
+                        <TextBlock Text="Contas" FontSize="12.5" VerticalAlignment="Center"/>
+                      </StackPanel>
+                    </Button>
+
+                    <Button x:Name="Pasta" Grid.Column="2" Style="{StaticResource Leve}" Padding="6,0" ToolTip="Abrir pasta do modpack Cobble Crashers">
+                      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="📁" FontSize="12" Foreground="#F7D36C" Margin="0,0,5,0"/>
+                        <TextBlock Text="Pasta" FontSize="12.5" VerticalAlignment="Center"/>
+                      </StackPanel>
+                    </Button>
+                  </Grid>
+                </StackPanel>
+
+                <!-- Rodapé legal discreto -->
+                <TextBlock Grid.ColumnSpan="3" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="22,0,234,6"
+                           Foreground="#A69CC9" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="9.5" TextTrimming="CharacterEllipsis"
+                           Text="NÃO É UM PRODUTO OFICIAL DO MINECRAFT. Baseado no Freesm Launcher (GPL-3.0)."/>
+              </Grid>
+            </Grid>
+          </Border>
+
+          <!-- ÁREA VERDE: Botão JOGAR / ENCERRAR pixel-dourado com Pokébolas sobreposto à borda do banner -->
+          <Button x:Name="Jogar" Grid.Row="1" Panel.ZIndex="10" Style="{StaticResource Jogar}" Content="JOGAR"
+                  Width="262" Height="74" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,-24,0,0" IsDefault="True"/>
+        </Grid>
       </Grid>
-    </Grid>
+    </Border>
   </Border>
 </Window>
