@@ -27,6 +27,8 @@ static class Testes
             TestarMemoriaRam(tmp);
             TestarAtualizadorGitHub(tmp);
             TestarTituloJanela();
+            TestarContaOficial(tmp);
+            TestarMidia(tmp);
             Console.WriteLine("TODOS OS TESTES PASSARAM.");
             return 0;
         }
@@ -275,5 +277,29 @@ static class Testes
         Assert(Config.NormalizarTituloJanela("Freesm Launcher - Freesm Launcher Spruce 3.1.0") == "CobbleCrashers", "Deve evitar nome duplicado");
         Assert(Config.NormalizarTituloJanela("Freesm Launcher") == "CobbleCrashers", "Deve trocar título principal");
         Assert(Config.NormalizarTituloJanela("Adicionar conta Microsoft - Freesm Launcher Spruce 3.1.0") == "Adicionar conta Microsoft - CobbleCrashers", "Deve preservar título do diálogo");
+    }
+
+    static void TestarContaOficial(string tmp)
+    {
+        var acc = Path.Combine(tmp, "accounts-oficial.json");
+        Contas.GarantirOffline(acc, "OfflinePlayer1");
+        Assert(Contas.ObterOficial(acc) == null, "Só conta offline não deve ser considerada oficial");
+
+        File.WriteAllText(acc, "{\"formatVersion\":3,\"accounts\":[{\"active\":true,\"type\":\"Offline\",\"profile\":{\"name\":\"OfflinePlayer1\"}},{\"type\":\"MSA\",\"profile\":{\"name\":\"SteveOficial\"}}]}");
+        var of = Contas.ObterOficial(acc);
+        Assert(of != null && of.Nick == "SteveOficial" && of.Tipo == "MSA", "Deve detectar conta oficial Microsoft mesmo se offline estava ativa antes");
+    }
+
+    static void TestarMidia(string tmp)
+    {
+        var xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><feed xmlns:yt=\"http://www.youtube.com/xml/schemas/2015\" xmlns=\"http://www.w3.org/2005/Atom\"><entry><yt:videoId>pGp3GMHTnVg</yt:videoId><title>Esse morango TRIPLICOU</title><link rel=\"alternate\" href=\"https://www.youtube.com/watch?v=pGp3GMHTnVg\"/></entry></feed>";
+        var v = Midia.AnalisarRssYoutube(xml);
+        Assert(v != null && v.VideoId == "pGp3GMHTnVg" && v.Titulo == "Esse morango TRIPLICOU", "Deve extrair último vídeo do RSS do YouTube");
+
+        var pasta = Path.Combine(tmp, "midia");
+        var jpgFake = new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 0, 16, 74, 70, 73, 70, 0, 1, 1, 0 };
+        var salvo = Midia.AtualizarBanner(pasta, url => jpgFake);
+        Assert(salvo != null && File.Exists(salvo), "Deve salvar banner válido em cache");
+        Assert(Midia.AtualizarBanner(pasta, url => Encoding.UTF8.GetBytes("nao-e-imagem")) == null, "Deve rejeitar resposta que não é imagem");
     }
 }

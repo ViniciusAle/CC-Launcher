@@ -12,6 +12,7 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 [assembly: AssemblyTitle(AstralLauncher.Config.Nome)]
@@ -37,6 +38,7 @@ namespace AstralLauncher
         static readonly string ArquivoPacoteMrpack = Path.Combine(Arquivos, "pacote.mrpack");
         static readonly string ArquivoPacoteZip = Path.Combine(Arquivos, "pacote.zip");
         static readonly string ArquivoNick = Path.Combine(Arquivos, "ultimo-nick.txt");
+        static readonly string ArquivoContas = Path.Combine(Freesm, "accounts.json");
         static readonly string ListaLight = Path.Combine(Arquivos, "light.txt");
         static readonly string EscolhaLight = Path.Combine(Arquivos, "usar-light.txt");
 
@@ -44,6 +46,9 @@ namespace AstralLauncher
         static Window janela;
         static DispatcherTimer monitor;
         static DateTime inicioLancamento = DateTime.MinValue;
+        static DateTime ultimoWriteContas = DateTime.MinValue;
+        static string nickOficial = "";
+        static string urlUltimoVideo = Config.UrlYoutube;
         static bool ocupado, rodando, viuJogo, minimizou;
         static int semJogo, ramGb, ramMaxGb, ramSistemaGb;
         static volatile int pidContas;
@@ -108,16 +113,16 @@ namespace AstralLauncher
         static void Abrir()
         {
             janela = Visual.Abrir("Janela.xaml", Arquivos);
-            Achar<TextBlock>("Subtitulo").Text = Config.SubtituloModpack;
 
             var campoNick = Achar<TextBox>("Nick");
             if (File.Exists(ArquivoNick))
                 campoNick.Text = File.ReadAllText(ArquivoNick, Encoding.UTF8).Trim();
+            AtualizarContaOficial(true);
 
             ramSistemaGb = Memoria.TotalSistemaGb();
             ramMaxGb = Memoria.MaximoSeguroGb(ramSistemaGb);
             ramGb = Memoria.LerGb(CfgFreesm, ramMaxGb);
-            Achar<StackPanel>("PainelRam").ToolTip = "Memória RAM usada pelo modpack (seu PC tem " + ramSistemaGb + " GB). Recomendado: 4 a 8 GB.";
+            Achar<Border>("PainelRam").ToolTip = "Memória RAM usada pelo modpack (seu PC tem " + ramSistemaGb + " GB). Recomendado: 4 a 8 GB.";
             AtualizarRamUi();
             Achar<Button>("RamMenos").Click += (s, e) => AlterarRam(-1);
             Achar<Button>("RamMais").Click += (s, e) => AlterarRam(1);
@@ -142,10 +147,12 @@ namespace AstralLauncher
                     e.Cancel = true;
             };
 
+            AtualizarBotaoVersao(null);
             Achar<Button>("Atualizar").Click += (s, e) => VerificarAtualizacaoManual();
             Achar<Button>("RedeDiscord").Click += (s, e) => Tentar(() => AbrirLink(Config.UrlDiscord));
             Achar<Button>("RedeYoutube").Click += (s, e) => Tentar(() => AbrirLink(Config.UrlYoutube));
             Achar<Button>("RedeInstagram").Click += (s, e) => Tentar(() => AbrirLink(Config.UrlInstagram));
+            Achar<Button>("CardUltimoVideo").Click += (s, e) => Tentar(() => AbrirLink(urlUltimoVideo));
             Achar<Button>("Contas").Click += (s, e) => Tentar(() => AbrirContasFreesm());
             Achar<Button>("Pasta").Click += (s, e) => Tentar(() => { Directory.CreateDirectory(Jogo); Process.Start("explorer.exe", "\"" + Jogo + "\""); });
             Achar<Button>("Jogar").Click += (s, e) =>
@@ -153,6 +160,9 @@ namespace AstralLauncher
                 if (rodando) EncerrarJogo();
                 else Jogar();
             };
+
+            AplicarVideoYoutube(Midia.LerCacheYoutube(Arquivos));
+            CarregarMidiaRemota();
 
             monitor = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
             monitor.Tick += (s, e) => AtualizarEstadoJogo();
@@ -171,6 +181,118 @@ namespace AstralLauncher
             }
         }
 
+        static void AtualizarContaOficial(bool forcar)
+        {
+            DateTime writeAtual = File.Exists(ArquivoContas) ? File.GetLastWriteTimeUtc(ArquivoContas) : DateTime.MinValue;
+            if (!forcar && writeAtual == ultimoWriteContas) return;
+            ultimoWriteContas = writeAtual;
+
+            var oficial = Contas.ObterOficial(ArquivoContas);
+            var campoNick = Achar<TextBox>("Nick");
+            var rotulo = Achar<TextBlock>("RotuloNick");
+            var cadeado = Achar<TextBlock>("IconeCadeado");
+
+            if (oficial != null)
+            {
+                nickOficial = oficial.Nick;
+                campoNick.Text = oficial.Nick;
+                campoNick.IsReadOnly = true;
+                campoNick.IsHitTestVisible = false;
+                campoNick.Focusable = false;
+                campoNick.IsEnabled = true;
+                cadeado.Visibility = Visibility.Visible;
+                var tipo = string.Equals(oficial.Tipo, "MSA", StringComparison.OrdinalIgnoreCase) ? "MICROSOFT" : oficial.Tipo.ToUpperInvariant();
+                rotulo.Text = "CONTA OFICIAL (" + tipo + ")";
+                rotulo.Foreground = new SolidColorBrush(Color.FromRgb(0x54, 0xE1, 0xFF));
+            }
+            else
+            {
+                bool estavaOficial = nickOficial.Length > 0;
+                nickOficial = "";
+                campoNick.IsReadOnly = false;
+                campoNick.IsHitTestVisible = true;
+                campoNick.Focusable = true;
+                campoNick.IsEnabled = !ocupado && !rodando;
+                cadeado.Visibility = Visibility.Collapsed;
+                rotulo.Text = "NICK NO JOGO";
+                rotulo.Foreground = new SolidColorBrush(Color.FromRgb(0xB9, 0xAE, 0xD6));
+                if (estavaOficial)
+                    campoNick.Text = File.Exists(ArquivoNick) ? File.ReadAllText(ArquivoNick, Encoding.UTF8).Trim() : "";
+            }
+        }
+
+        static void AtualizarBotaoVersao(string versaoNova)
+        {
+            var local = Atualizador.LerLocal(Path.Combine(Arquivos, "versao.json"));
+            var versaoTxt = Achar<TextBlock>("VersaoTexto");
+            var subTxt = Achar<TextBlock>("AtualizarSub");
+            versaoTxt.Text = local != null && !string.IsNullOrEmpty(local.Versao)
+                ? "Cobble Crashers v" + local.Versao
+                : "Cobble Crashers • 1.21.1";
+
+            if (!string.IsNullOrEmpty(versaoNova))
+            {
+                subTxt.Text = "⬇ Atualizar para v" + versaoNova;
+                subTxt.Foreground = new SolidColorBrush(Color.FromRgb(0x54, 0xE1, 0xFF));
+            }
+            else
+            {
+                subTxt.Text = "↻ Verificar atualização";
+                subTxt.Foreground = new SolidColorBrush(Color.FromRgb(0xB5, 0x9D, 0xFF));
+            }
+        }
+
+        static void AplicarVideoYoutube(VideoYoutube video)
+        {
+            if (video == null) return;
+            urlUltimoVideo = string.IsNullOrEmpty(video.Url) ? Config.UrlYoutube : video.Url;
+            Achar<TextBlock>("TituloYoutube").Text = string.IsNullOrEmpty(video.Titulo) ? "Assistir no canal @CobbleCrashers" : video.Titulo;
+            if (!string.IsNullOrEmpty(video.ThumbLocal) && File.Exists(video.ThumbLocal))
+                try { Achar<Image>("ThumbYoutube").Source = Visual.CarregarImagem(video.ThumbLocal); } catch (Exception) { }
+        }
+
+        static void CarregarMidiaRemota()
+        {
+            var t = new Thread(() =>
+            {
+                try
+                {
+                    var banner = Midia.AtualizarBanner(Arquivos);
+                    if (!string.IsNullOrEmpty(banner) && File.Exists(banner))
+                    {
+                        var img = Visual.CarregarImagem(banner);
+                        janela.Dispatcher.BeginInvoke((Action)(() =>
+                        {
+                            var brush = Achar<ImageBrush>("Fundo");
+                            if (brush != null) brush.ImageSource = img;
+                        }));
+                    }
+                }
+                catch (Exception) { }
+
+                try
+                {
+                    var video = Midia.BuscarUltimoYoutube(Arquivos);
+                    janela.Dispatcher.BeginInvoke((Action)(() =>
+                    {
+                        if (video != null) AplicarVideoYoutube(video);
+                        else if (Achar<TextBlock>("TituloYoutube").Text.StartsWith("Carregando"))
+                            Achar<TextBlock>("TituloYoutube").Text = "Ver vídeos no canal @CobbleCrashers";
+                    }));
+                }
+                catch (Exception)
+                {
+                    janela.Dispatcher.BeginInvoke((Action)(() =>
+                    {
+                        if (Achar<TextBlock>("TituloYoutube").Text.StartsWith("Carregando"))
+                            Achar<TextBlock>("TituloYoutube").Text = "Ver vídeos no canal @CobbleCrashers";
+                    }));
+                }
+            });
+            t.IsBackground = true;
+            t.Start();
+        }
+
         static void ChecarAtualizacaoSilenciosa()
         {
             var t = new Thread(() =>
@@ -183,11 +305,15 @@ namespace AstralLauncher
                         janela.Dispatcher.BeginInvoke((Action)(() =>
                         {
                             if (ocupado || rodando) return;
-                            Achar<Button>("Atualizar").Content = "↻ Atualizar (v" + res.Remoto.Versao + ")";
+                            AtualizarBotaoVersao(res.Remoto.Versao);
                             Mostrar(File.Exists(ArquivoPacoteMrpack)
                                 ? "Nova versão do modpack disponível no GitHub (v" + res.Remoto.Versao + ")! Clique em Atualizar."
                                 : "Pronto para baixar o modpack Cobble Crashers (v" + res.Remoto.Versao + "). Clique em JOGAR ou Atualizar.", 0);
                         }));
+                    }
+                    else
+                    {
+                        janela.Dispatcher.BeginInvoke((Action)(() => AtualizarBotaoVersao(null)));
                     }
                 }
                 catch (Exception) { }
@@ -203,6 +329,7 @@ namespace AstralLauncher
             Achar<Button>("Jogar").IsEnabled = false;
             DefinirControlesLivres(false);
             Mostrar("Verificando atualizações do modpack no GitHub…", 0);
+            CarregarMidiaRemota();
 
             var tarefa = new Thread(() =>
             {
@@ -240,7 +367,7 @@ namespace AstralLauncher
                     Achar<Button>("Jogar").IsEnabled = true;
                     DefinirControlesLivres(true);
                     if (erro != null) { Mostrar(Explicar(erro), 0); return; }
-                    Achar<Button>("Atualizar").Content = "↻ Verificar atualização";
+                    AtualizarBotaoVersao(null);
                     Mostrar(mensagemFinal, 0);
                 }));
             });
@@ -269,7 +396,8 @@ namespace AstralLauncher
 
         static void DefinirControlesLivres(bool livre)
         {
-            Achar<TextBox>("Nick").IsEnabled = livre;
+            if (nickOficial.Length == 0)
+                Achar<TextBox>("Nick").IsEnabled = livre;
             Achar<CheckBox>("Light").IsEnabled = livre;
             Achar<Button>("Atualizar").IsEnabled = livre;
             Achar<Button>("RamMenos").IsEnabled = livre && ramGb > Memoria.MinimoGb;
@@ -389,6 +517,7 @@ namespace AstralLauncher
         static void AtualizarEstadoJogo()
         {
             RenomearJanelasFreesm();
+            AtualizarContaOficial(false);
             if (ocupado) return;
 
             bool temJogo = JogoAberto(false);
@@ -465,14 +594,24 @@ namespace AstralLauncher
                 return;
             }
 
+            AtualizarContaOficial(true);
+            bool usandoOficial = nickOficial.Length > 0;
             string nick;
-            try { nick = Contas.ValidarNick(Achar<TextBox>("Nick").Text); }
-            catch (ErroConta e) { Mostrar(e.Message, 0); return; }
+            if (usandoOficial)
+            {
+                nick = nickOficial;
+            }
+            else
+            {
+                try { nick = Contas.ValidarNick(Achar<TextBox>("Nick").Text); }
+                catch (ErroConta e) { Mostrar(e.Message, 0); return; }
+            }
 
             try
             {
                 Directory.CreateDirectory(Arquivos);
-                File.WriteAllText(ArquivoNick, nick, new UTF8Encoding(false));
+                if (!usandoOficial)
+                    File.WriteAllText(ArquivoNick, nick, new UTF8Encoding(false));
                 Memoria.SalvarGb(CfgFreesm, CfgInstancia, ramGb, ramMaxGb);
             }
             catch (IOException) { }
@@ -496,8 +635,8 @@ namespace AstralLauncher
                 {
                     try { new Java(Raiz).Garantir(Java.Candidatos(), reportar); } catch (Exception) { }
                     GarantirESincronizarPacote(reportar);
-                    if (nick.Length > 0)
-                        Contas.GarantirOffline(Path.Combine(Freesm, "accounts.json"), nick);
+                    if (!usandoOficial && nick.Length > 0)
+                        Contas.GarantirOffline(ArquivoContas, nick);
                 }
                 catch (Exception e) { erro = e; }
 
@@ -507,7 +646,7 @@ namespace AstralLauncher
                     Achar<Button>("Jogar").IsEnabled = true;
                     if (erro != null) { DefinirControlesLivres(true); Mostrar(Explicar(erro), 0); return; }
 
-                    Achar<Button>("Atualizar").Content = "↻ Verificar atualização";
+                    AtualizarBotaoVersao(null);
                     var args = "--launch \"" + Config.Instancia + "\"";
                     if (nick.Length > 0)
                         args += " --profile \"" + nick + "\"";

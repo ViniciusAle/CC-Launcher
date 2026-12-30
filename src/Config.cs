@@ -10,7 +10,7 @@ namespace AstralLauncher
         public const string Descricao = "Launcher oficial do servidor Cobble Crashers";
         public const string PastaInstalacao = "CobbleCrashers";
         public const string Exe = "Cobble Crashers.exe";
-        public const string Versao = "1.1.4";
+        public const string Versao = "1.2.0";
 
         /// <summary>Substitui referências a Freesm Launcher no título de janelas pelo nome CobbleCrashers.</summary>
         public static string NormalizarTituloJanela(string titulo)
@@ -34,13 +34,15 @@ namespace AstralLauncher
         public const string NomeModpack = "Cobble Crashers";
         public const string SubtituloModpack = "SERVIDOR COBBLE CRASHERS • MINECRAFT 1.21.1 NEOFORGE";
 
-        // Repositório GitHub de onde o launcher verifica e baixa atualizações do .mrpack
+        // Repositório GitHub de onde o launcher verifica e baixa atualizações do .mrpack e o banner principal
         public const string UrlVersaoModpack = "https://raw.githubusercontent.com/ViniciusAle/CC-Launcher/main/modpack/versao.json";
         public const string UrlBaseModpack = "https://raw.githubusercontent.com/ViniciusAle/CC-Launcher/main/modpack/";
+        public const string UrlBanner = "https://raw.githubusercontent.com/ViniciusAle/CC-Launcher/main/arte/banner.jpg";
 
         // Redes sociais oficiais do servidor Cobble Crashers
         public const string UrlDiscord = "https://discord.gg/FKX7Z7MVkN";
         public const string UrlYoutube = "https://www.youtube.com/@CobbleCrashers";
+        public const string UrlYoutubeRss = "https://www.youtube.com/feeds/videos.xml?channel_id=UC1ZoQ2dMYvXFQ7L4rkQJRtQ";
         public const string UrlInstagram = "https://www.instagram.com/cobblecrashers/";
 
         // Base Freesm Launcher portátil

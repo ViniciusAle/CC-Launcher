@@ -24,9 +24,15 @@ namespace AstralLauncher
         {
             Application.Current.Resources = (ResourceDictionary)Xaml("Estilos.xaml");
             var j = (Window)Xaml(xaml);
-            ((ImageBrush)j.FindName("Fundo")).ImageSource = Imagem(Path.Combine(arte, "fundo.jpg"));
-            var logo = Imagem(Path.Combine(arte, "logo.png"));
-            ((Image)j.FindName("Logo")).Source = logo;
+            var bannerCache = Path.Combine(arte, "banner-cache.jpg");
+            var fundoInicial = File.Exists(bannerCache) ? bannerCache : Path.Combine(arte, "fundo.jpg");
+            var fundo = j.FindName("Fundo") as ImageBrush;
+            if (fundo != null && File.Exists(fundoInicial))
+                fundo.ImageSource = CarregarImagem(fundoInicial);
+
+            var logo = CarregarImagem(Path.Combine(arte, "logo.png"));
+            var imgLogo = j.FindName("Logo") as Image;
+            if (imgLogo != null) imgLogo.Source = logo;
             j.Icon = logo;
             j.MouseLeftButtonDown += (s, e) =>
             {
@@ -38,12 +44,14 @@ namespace AstralLauncher
             return j;
         }
 
-        static ImageSource Imagem(string arquivo)
+        /// <summary>Carrega imagem em memória sem manter o arquivo travado em disco.</summary>
+        public static ImageSource CarregarImagem(string arquivo)
         {
+            var bytes = File.ReadAllBytes(arquivo);
             var b = new BitmapImage();
             b.BeginInit();
             b.CacheOption = BitmapCacheOption.OnLoad;
-            b.UriSource = new Uri(arquivo);
+            b.StreamSource = new MemoryStream(bytes);
             b.EndInit();
             b.Freeze();
             return b;

@@ -12,13 +12,55 @@ namespace AstralLauncher
 {
     public class ErroConta : Exception { public ErroConta(string m) : base(m) { } }
 
+    public class InfoContaOficial
+    {
+        public string Nick = "";
+        public string Tipo = "";
+    }
+
     /// <summary>
-    /// Integração com o accounts.json (formato V3) do Freesm Launcher para contas offline.
+    /// Integração com o accounts.json (formato V3) do Freesm Launcher para contas offline e detecção de conta oficial.
     /// Preserva integralmente contas Microsoft (MSA), Ely.by e Custom já salvas pelo jogador.
     /// </summary>
     public static class Contas
     {
         static readonly Regex NickValido = new Regex("^[A-Za-z0-9_]{3,16}$", RegexOptions.Compiled);
+
+        /// <summary>
+        /// Retorna a conta oficial logada (Microsoft/Ely.by/Custom) no accounts.json do Freesm, ou null se estiver jogando apenas offline.
+        /// Prioriza a conta marcada como ativa; se existir uma conta oficial cadastrada, retorna seu nick para bloquear o campo offline.
+        /// </summary>
+        public static InfoContaOficial ObterOficial(string caminhoAccountsJson)
+        {
+            if (string.IsNullOrEmpty(caminhoAccountsJson) || !File.Exists(caminhoAccountsJson)) return null;
+            try
+            {
+                var ser = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
+                var raiz = ser.DeserializeObject(File.ReadAllText(caminhoAccountsJson, Encoding.UTF8)) as Dictionary<string, object>;
+                if (raiz == null || !raiz.ContainsKey("accounts") || !(raiz["accounts"] is IEnumerable)) return null;
+
+                InfoContaOficial primeiraOficial = null;
+                foreach (var item in (IEnumerable)raiz["accounts"])
+                {
+                    var obj = item as Dictionary<string, object>;
+                    if (obj == null) continue;
+                    var tipo = obj.ContainsKey("type") && obj["type"] != null ? Convert.ToString(obj["type"]).Trim() : "";
+                    if (string.IsNullOrEmpty(tipo) || string.Equals(tipo, "Offline", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    var perfil = obj.ContainsKey("profile") ? obj["profile"] as Dictionary<string, object> : null;
+                    var nome = perfil != null && perfil.ContainsKey("name") && perfil["name"] != null ? Convert.ToString(perfil["name"]).Trim() : "";
+                    if (string.IsNullOrEmpty(nome)) continue;
+
+                    var info = new InfoContaOficial { Nick = nome, Tipo = tipo };
+                    bool ativa = obj.ContainsKey("active") && Convert.ToBoolean(obj["active"]);
+                    if (ativa) return info;
+                    if (primeiraOficial == null) primeiraOficial = info;
+                }
+                return primeiraOficial;
+            }
+            catch (Exception) { return null; }
+        }
 
         public static string ValidarNick(string nick)
         {
