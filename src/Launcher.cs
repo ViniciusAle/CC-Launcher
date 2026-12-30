@@ -150,7 +150,6 @@ namespace AstralLauncher
             AtualizarBotaoVersao(null);
             Achar<Button>("Atualizar").Click += (s, e) => VerificarAtualizacaoManual();
             Achar<Button>("RedeDiscord").Click += (s, e) => Tentar(() => AbrirLink(Config.UrlDiscord));
-            Achar<Button>("RedeYoutube").Click += (s, e) => Tentar(() => AbrirLink(Config.UrlYoutube));
             Achar<Button>("RedeInstagram").Click += (s, e) => Tentar(() => AbrirLink(Config.UrlInstagram));
             Achar<Button>("CardUltimoVideo").Click += (s, e) => Tentar(() => AbrirLink(urlUltimoVideo));
             Achar<Button>("Contas").Click += (s, e) => Tentar(() => AbrirContasFreesm());
