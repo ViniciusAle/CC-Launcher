@@ -147,12 +147,16 @@
             <RowDefinition Height="122"/>
           </Grid.RowDefinitions>
 
-          <!-- ÁREA BRANCA: Imagem principal buscada sempre no GitHub (arte/banner.jpg) -->
+          <!-- ÁREA BRANCA: Imagem ou vídeo principal buscado sempre no GitHub (arte/banner.mp4 ou arte/banner.jpg) -->
           <Border Grid.Row="0" ClipToBounds="True" RenderOptions.BitmapScalingMode="HighQuality">
             <Border.Background>
               <ImageBrush x:Name="Fundo" Stretch="UniformToFill"/>
             </Border.Background>
             <Grid>
+              <!-- Vídeo em loop mudo (aparece automaticamente se arte/banner.mp4 existir no GitHub) -->
+              <MediaElement x:Name="BannerVideo" Stretch="UniformToFill" LoadedBehavior="Manual" UnloadedBehavior="Manual"
+                            IsMuted="True" Volume="0" Visibility="Collapsed" IsHitTestVisible="False"/>
+
               <!-- Sombra sutil no topo direito e na base do banner -->
               <Border>
                 <Border.Background>

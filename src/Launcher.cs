@@ -49,6 +49,7 @@ namespace AstralLauncher
         static DateTime ultimoWriteContas = DateTime.MinValue;
         static string nickOficial = "";
         static string urlUltimoVideo = Config.UrlYoutube;
+        static string videoBannerAtual = "";
         static bool ocupado, rodando, viuJogo, minimizou, enviandoLog;
         static int semJogo, ramGb, ramMaxGb, ramSistemaGb;
         static volatile int pidContas;
@@ -146,6 +147,15 @@ namespace AstralLauncher
                 if (ocupado && MessageBox.Show(janela, "O modpack ainda está sendo atualizado. Fechar mesmo assim?", Config.Nome, MessageBoxButton.YesNo) == MessageBoxResult.No)
                     e.Cancel = true;
             };
+            janela.StateChanged += (s, e) => AtualizarPausaVideoBanner();
+
+            var media = Achar<MediaElement>("BannerVideo");
+            media.MediaEnded += (s, e) =>
+            {
+                media.Position = TimeSpan.Zero;
+                if (!rodando && janela.WindowState != WindowState.Minimized) media.Play();
+            };
+            media.MediaFailed += (s, e) => PararVideoBanner();
 
             AtualizarBotaoVersao(null);
             Achar<Button>("Atualizar").Click += (s, e) => VerificarAtualizacaoManual();
@@ -161,6 +171,7 @@ namespace AstralLauncher
             };
             Achar<Button>("CompartilharLog").Click += (s, e) => CompartilharLogJogo();
 
+            AplicarVideoBanner(Midia.LerVideoCache(Arquivos));
             AplicarVideoYoutube(Midia.LerCacheYoutube(Arquivos));
             CarregarMidiaRemota();
 
@@ -251,22 +262,88 @@ namespace AstralLauncher
                 try { Achar<Image>("ThumbYoutube").Source = Visual.CarregarImagem(video.ThumbLocal); } catch (Exception) { }
         }
 
+        static void AplicarVideoBanner(string caminhoVideo)
+        {
+            var media = Achar<MediaElement>("BannerVideo");
+            if (media == null) return;
+            if (string.IsNullOrEmpty(caminhoVideo) || !File.Exists(caminhoVideo))
+            {
+                PararVideoBanner();
+                return;
+            }
+            if (string.Equals(videoBannerAtual, caminhoVideo, StringComparison.OrdinalIgnoreCase) && media.Visibility == Visibility.Visible)
+            {
+                AtualizarPausaVideoBanner();
+                return;
+            }
+            try
+            {
+                var anterior = videoBannerAtual;
+                videoBannerAtual = caminhoVideo;
+                media.Stop();
+                media.Close();
+                media.Source = new Uri(caminhoVideo, UriKind.Absolute);
+                media.Visibility = Visibility.Visible;
+                if (!rodando && janela.WindowState != WindowState.Minimized)
+                    media.Play();
+                else
+                    media.Pause();
+
+                // Limpa o slot antigo (A/B) se existir
+                if (!string.IsNullOrEmpty(anterior) && !string.Equals(anterior, caminhoVideo, StringComparison.OrdinalIgnoreCase) && File.Exists(anterior))
+                    try { File.Delete(anterior); } catch (IOException) { }
+            }
+            catch (Exception) { PararVideoBanner(); }
+        }
+
+        static void PararVideoBanner()
+        {
+            var media = Achar<MediaElement>("BannerVideo");
+            videoBannerAtual = "";
+            if (media == null) return;
+            try
+            {
+                media.Stop();
+                media.Close();
+                media.Source = null;
+            }
+            catch (Exception) { }
+            media.Visibility = Visibility.Collapsed;
+        }
+
+        static void AtualizarPausaVideoBanner()
+        {
+            var media = Achar<MediaElement>("BannerVideo");
+            if (media == null || media.Visibility != Visibility.Visible || string.IsNullOrEmpty(videoBannerAtual)) return;
+            try
+            {
+                if (rodando || janela.WindowState == WindowState.Minimized) media.Pause();
+                else media.Play();
+            }
+            catch (Exception) { }
+        }
+
         static void CarregarMidiaRemota()
         {
             var t = new Thread(() =>
             {
                 try
                 {
-                    var banner = Midia.AtualizarBanner(Arquivos);
-                    if (!string.IsNullOrEmpty(banner) && File.Exists(banner))
+                    var res = Midia.AtualizarBannerMidia(Arquivos);
+                    ImageSource img = null;
+                    if (!string.IsNullOrEmpty(res.CaminhoImagem) && File.Exists(res.CaminhoImagem))
+                        try { img = Visual.CarregarImagem(res.CaminhoImagem); } catch (Exception) { }
+
+                    janela.Dispatcher.BeginInvoke((Action)(() =>
                     {
-                        var img = Visual.CarregarImagem(banner);
-                        janela.Dispatcher.BeginInvoke((Action)(() =>
+                        if (img != null)
                         {
                             var brush = Achar<ImageBrush>("Fundo");
                             if (brush != null) brush.ImageSource = img;
-                        }));
-                    }
+                        }
+                        if (res.TemVideo) AplicarVideoBanner(res.CaminhoVideo);
+                        else PararVideoBanner();
+                    }));
                 }
                 catch (Exception) { }
 
@@ -427,6 +504,7 @@ namespace AstralLauncher
                 DefinirControlesLivres(!ocupado);
                 Mostrar(mensagem, 0);
             }
+            AtualizarPausaVideoBanner();
         }
 
         static void CompartilharLogJogo()

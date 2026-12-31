@@ -299,9 +299,40 @@ static class Testes
 
         var pasta = Path.Combine(tmp, "midia");
         var jpgFake = new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 0, 16, 74, 70, 73, 70, 0, 1, 1, 0 };
+        var mp4Fake = new byte[] { 0x00, 0x00, 0x00, 0x18, (byte)'f', (byte)'t', (byte)'y', (byte)'p', (byte)'m', (byte)'p', (byte)'4', (byte)'2', 0, 0, 0, 0 };
         var salvo = Midia.AtualizarBanner(pasta, url => jpgFake);
         Assert(salvo != null && File.Exists(salvo), "Deve salvar banner válido em cache");
         Assert(Midia.AtualizarBanner(pasta, url => Encoding.UTF8.GetBytes("nao-e-imagem")) == null, "Deve rejeitar resposta que não é imagem");
+        Assert(Midia.EhVideoValido(mp4Fake), "Deve aceitar cabeçalho MP4 válido");
+        Assert(!Midia.EhVideoValido(jpgFake), "Não deve confundir JPG com vídeo");
+
+        // Simula banner.mp4 presente no GitHub -> baixa para slot A e não rebaixa com mesmo ETag
+        int downloadsVid = 0;
+        var resVid1 = Midia.AtualizarBannerMidia(
+            pasta,
+            u => new InfoArquivoRemoto { Existe = true, Assinatura = "v1", Tamanho = mp4Fake.Length },
+            u => { if (u.Contains("banner.mp4")) { downloadsVid++; return mp4Fake; } return jpgFake; });
+        Assert(resVid1.TemVideo && downloadsVid == 1, "Deve baixar banner.mp4 quando disponível no GitHub");
+
+        var resVid2 = Midia.AtualizarBannerMidia(
+            pasta,
+            u => new InfoArquivoRemoto { Existe = true, Assinatura = "v1", Tamanho = mp4Fake.Length },
+            u => { if (u.Contains("banner.mp4")) { downloadsVid++; return mp4Fake; } return jpgFake; });
+        Assert(resVid2.TemVideo && downloadsVid == 1, "Não deve baixar novamente o mesmo banner.mp4 se ETag não mudou");
+
+        // Novo ETag -> troca para slot B sem travar o arquivo anterior
+        var resVid3 = Midia.AtualizarBannerMidia(
+            pasta,
+            u => new InfoArquivoRemoto { Existe = true, Assinatura = "v2", Tamanho = mp4Fake.Length },
+            u => { if (u.Contains("banner.mp4")) { downloadsVid++; return mp4Fake; } return jpgFake; });
+        Assert(resVid3.TemVideo && downloadsVid == 2 && resVid3.CaminhoVideo != resVid1.CaminhoVideo, "Deve alternar slot A/B ao atualizar vídeo");
+
+        // Vídeo removido do GitHub (404) -> volta automaticamente para imagem
+        var resImg = Midia.AtualizarBannerMidia(
+            pasta,
+            u => new InfoArquivoRemoto { Existe = !u.Contains("banner.mp4"), Assinatura = "v1", Tamanho = jpgFake.Length },
+            u => jpgFake);
+        Assert(!resImg.TemVideo && File.Exists(resImg.CaminhoImagem), "Deve voltar para banner.jpg quando banner.mp4 não existir no GitHub");
     }
 
     static void TestarLogsMclogs(string tmp)
